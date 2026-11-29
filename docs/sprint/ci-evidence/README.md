@@ -2,7 +2,7 @@
 
 > **Căn cứ đề bài:** Mục 6.4 (Task 4.4 – Continuous Integration) trong [`docs/DE_BAI_ASSIGNMENT_2_GOC.md`](../../DE_BAI_ASSIGNMENT_2_GOC.md).  
 > **Workflow:** [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) (`Install -> Lint -> TypeCheck -> Unit Test -> Build`)  
-> **Kho mã nguồn:** [nphat-code/swe-project](https://github.com/nphat-code/swe-project)
+> **Kho mã nguồn:** [nphat-code/brewlite-assignment-2](https://github.com/nphat-code/brewlite-assignment-2)
 
 ---
 

@@ -8,7 +8,7 @@ Hệ thống xử lý thanh toán, trừ tồn kho và tích lũy điểm thư�
 Đồng thời, khi có nhiều khách hàng cùng lúc mua cốc cà phê cuối cùng, hệ thống phải ngăn chặn bán vượt tồn kho (Overselling / Race condition) mà không được làm treo hay khóa chết CSDL (Deadlock).
 
 ## Quyết định (Decision)
-1. **Hệ quản trị CSDL:** **PostgreSQL** (chạy cục bộ qua Docker Compose và chạy Cloud qua Neon Serverless Postgres).
+1. **Hệ quản trị CSDL:** **PostgreSQL 16** (chạy cục bộ qua `docker-compose.yml` và chạy Production trong container cô lập trên AWS EC2 với persistent volume `postgres_prod_data`).
 2. **Công cụ ORM:** **Prisma ORM**:
    - `schema.prisma`: Khai báo mô hình dữ liệu tập trung, sinh Type-safe Client tự động.
    - **Migration Workflow:**

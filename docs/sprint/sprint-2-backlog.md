@@ -24,7 +24,7 @@
 
 ---
 
-## 2. SPRINT 2 BURNDOWN CHART (MỤC 2.4 ASSIGNMENT 1)
+## 2. SPRINT 2 BURNDOWN CHART
 
 * **Tổng cam kết đầu Sprint:** `33 Story Points` trong `10` ngày làm việc (`3.3 SP/ngày` theo đường lý tưởng).
 * **Nhật ký cập nhật Story Points còn lại cuối mỗi ngày (Daily Scrum Tracking):**
@@ -54,37 +54,37 @@ xychart-beta
 
 ---
 
-## 3. SPRINT REVIEW & DEMO CHECKLIST (MỤC 11 ASSIGNMENT 1 & MỤC 7.4 ASSIGNMENT 2)
+## 3. SPRINT REVIEW & DEMO CHECKLIST (MỤC 7.4 ASSIGNMENT 2)
 
 Biên bản nghiệm thu luồng End-to-End tại cuối Sprint 2:
 
 | # | Kịch bản trình diễn (Demo Scenario) | Kết quả thực tế | Bằng chứng kiểm chứng |
 | :-: | :--- | :---: | :--- |
-| 1 | Mở trang Menu (`GET /products`, `GET /products/categories`), lọc danh mục, tìm kiếm, xử lý Skeleton/Empty/Error | 🟢 Pass | `frontend/src/app/page.test.tsx` |
+| 1 | Mở trang Menu (`GET /products`, `GET /products/categories`), lọc danh mục, tìm kiếm, xử lý Skeleton/Empty/Error | 🟢 Pass | `apps/web/src/app/page.test.tsx` |
 | 2 | Chọn món $\rightarrow$ Chọn Size (`S`/`M`/`L`), đa Topping, ghi chú $\rightarrow$ Thêm vào giỏ hàng Zustand | 🟢 Pass | `ProductDetailModal.test.tsx`, `useCartStore.test.ts` |
 | 3 | Xem `CartDrawer`, điều chỉnh số lượng, nhập voucher (`BREWLITEFIRST` / `COFFEELOVER`) | 🟢 Pass | `CartDrawer.test.tsx`, `vouchers.service.spec.ts` |
 | 4 | Đăng ký / Đăng nhập tài khoản mẫu `customer@brewlite.vn` (`JWT` + `bcrypt`) | 🟢 Pass | `AuthModal.test.tsx`, `auth.service.spec.ts` |
-| 5 | Mở `CheckoutModal` $\rightarrow$ Thử thanh toán thất bại (`PAYMENT_FAILED`): giỏ hàng giữ nguyên; thử lại thành công $\rightarrow$ `PAID`, tích điểm Loyalty | 🟢 Pass | `CheckoutModal.test.tsx`, `payments.service.spec.ts`, `checkout-flow.e2e-spec.ts` |
+| 5 | Mở `CheckoutModal` $\rightarrow$ Thử thanh toán thất bại (`PAYMENT_FAILED`): giỏ hàng giữ nguyên; thử lại thành công $\rightarrow$ `PAID`, tích điểm Loyalty (`LoyaltyTransaction`) | 🟢 Pass | `CheckoutModal.test.tsx`, `payments.service.spec.ts`, `tests/checkout-flow.e2e-spec.ts` |
 | 6 | Hiện `OrderConfirmationModal` (mã đơn `#xxxxxx`, `PAID`, điểm tích lũy) $\rightarrow$ Xem `OrderHistoryModal` (`GET /orders/me`), hủy đơn / thanh toán lại | 🟢 Pass | `OrderConfirmationModal.test.tsx`, `OrderHistoryModal.test.tsx` |
-| 7 | Kiểm chứng 3 tiêu chí Task 10: `(a)` State Machine `assertTransition`, `(b)` Idempotent `Idempotency-Key` 5 luồng song song, `(c)` Optimistic Lock `version` 8 khách tranh tồn kho `stock = 3` | 🟢 Pass | `order-state-machine.spec.ts`, `concurrency-inventory.spec.ts` |
-| 8 | Khởi chạy đồng thời 3 services (`postgres`, `backend`, `frontend`) qua Docker Compose & kiểm tra `GET /health` trả về DB latency `up` | 🟢 Pass (CI/Compose) | `docker-compose.yml`, `backend/Dockerfile`, `frontend/Dockerfile`, `app.controller.spec.ts` |
+| 7 | Kiểm chứng 3 tiêu chí nghiệp vụ cốt lõi: `(a)` State Machine `assertTransition`, `(b)` Idempotent `Idempotency-Key` 5 luồng song song, `(c)` Optimistic Lock `version` 8 khách tranh tồn kho `stock = 3` | 🟢 Pass | `order-state-machine.spec.ts`, `concurrency-inventory.spec.ts` |
+| 8 | Khởi chạy đồng thời 3 services (`postgres`, `backend`, `frontend`) qua Docker Compose & kiểm tra `GET /health` trên Production (`https://nphat-brewlite.duckdns.org/health`) trả về DB latency `up` | 🟢 Pass (Prod & CI) | `docker-compose.yml`, `docker-compose.prod.yml`, `apps/api/Dockerfile`, `apps/web/Dockerfile`, `app.controller.spec.ts` |
 
 ---
 
-## 4. SPRINT RETROSPECTIVE (MỤC 11 ASSIGNMENT 1 & MỤC 7.4 ASSIGNMENT 2)
+## 4. SPRINT RETROSPECTIVE (MỤC 7.4 ASSIGNMENT 2)
 
 ### 4.1 Những điểm làm tốt (What went well)
 * **An toàn giao dịch ngay từ thiết kế:** Giá tiền được tính lại hoàn toàn ở phía Backend (`OrdersService`), tồn kho dùng `updateMany` kèm khóa lạc quan `version` trong `prisma.$transaction`, và `Idempotency-Key` được xử lý nhất quán cả ở cấp HTTP Header lẫn DB unique constraint (`payments.idempotencyKey`).
-* **Quy trình Quality Gate chặt chẽ:** Tách nhỏ theo từng bước, luôn chạy `lint`, `typecheck`, `test`, `build` và smoke test HTTP trên Neon PostgreSQL trước khi push; đảm bảo quy tắc zero-comment trong mã nguồn qua kiểm tra AST TypeScript.
-* **Kiểm thử đầy đủ 3 tầng:** Đạt độ phủ kiểm thử ở cả Backend Unit/Integration (`17 suites / 89 tests`), Backend Supertest HTTP E2E (`checkout-flow.e2e-spec.ts`), và Frontend Component/Store/Page (`14 suites / 53 tests`).
+* **Quy trình Quality Gate chặt chẽ:** Tách nhỏ theo từng bước, luôn chạy `lint`, `typecheck`, `test`, `build` và smoke test HTTP trên PostgreSQL 16 trước khi push; đảm bảo quy tắc zero-comment trong mã nguồn qua kiểm tra AST TypeScript.
+* **Kiểm thử đầy đủ 3 tầng:** Đạt độ phủ kiểm thử ở cả Backend Unit/Integration (`17 suites / 89 tests`), Backend Supertest HTTP E2E (`tests/checkout-flow.e2e-spec.ts`), và Frontend Component/Store/Page (`14 suites / 52 tests`).
 
 ### 4.2 Thách thức & Bài học kinh nghiệm (Challenges & Lessons Learned)
-* **Đường dẫn biên dịch NestJS (`dist/src/main.js` vs `dist/main.js`):** Do `tsconfig.json` bao gồm cả `src/**/*` và `prisma/**/*`, `nest build` xuất đầu ra tại `dist/src/main.js`. Đã phát hiện khi smoke test production build, kịp thời sửa `"start:prod"` trong `backend/package.json` và dùng đúng entrypoint trong `backend/Dockerfile` & `docker-compose.yml`.
-* **Khởi tạo Next.js standalone trong Docker context:** Cấu hình `turbopack.root` dùng `..` để trỏ về monorepo root sẽ trỏ nhầm về `/` bên trong container Docker độc lập `/app`. Giải pháp dùng cờ `DOCKER_BUILD=true` để tự động bật `output: 'standalone'` và `turbopack.root = __dirname` cho môi trường container mà không ảnh hưởng phát triển local.
+* **Đường dẫn biên dịch NestJS (`dist/src/main.js` vs `dist/main.js`):** Do `tsconfig.json` bao gồm cả `src/**/*` và `prisma/**/*`, `nest build` xuất đầu ra tại `dist/src/main.js`. Đã phát hiện khi smoke test production build, kịp thời sửa `"start:prod"` trong `apps/api/package.json` và dùng đúng entrypoint trong `apps/api/Dockerfile` & `docker-compose.yml`.
+* **Khởi tạo Next.js standalone trong Docker context:** Cấu hình `turbopack.root` dùng đường dẫn tương đối tới monorepo root sẽ trỏ nhầm bên trong container Docker độc lập `/app`. Giải pháp dùng cờ `DOCKER_BUILD=true` để tự động bật `output: 'standalone'` và `turbopack.root = __dirname` cho môi trường container mà không ảnh hưởng phát triển local.
 * **Chống xóa dữ liệu khi container khởi động lại:** Script `prisma/seed.ts` mặc định xóa dữ liệu cũ để reset môi trường demo. Đã bổ sung biến `SEED_IF_EMPTY=true` trong Docker Compose để chỉ nạp dữ liệu mẫu khi database rỗng, bảo toàn toàn bộ đơn hàng thật khi container restart.
 
 ### 4.3 Kế hoạch hành động & Backlog cho phiên bản v1.1 (Action Items & Next Backlog)
-1. **Triển khai chính thức Production Cloud (Task 5.4):** Cấu hình biến secret trên GitHub Actions (`GHCR`, `DEPLOY_HOOK_URL`, `PRODUCTION_API_URL`) để kích hoạt auto-deploy lên máy chủ AWS EC2 / Render / Vercel và xác nhận URL HTTPS công khai.
-2. **Mở rộng Barista Kitchen Display System (KDS — `FR-12` nâng cao):** Bổ sung giao diện cho nhân viên quầy cập nhật thời gian thực `PAID -> PREPARING -> READY -> COMPLETED` qua WebSocket / SSE.
-3. **Playwright Cross-Browser E2E:** Mở rộng thêm kiểm thử trình duyệt thật trên Chromium/WebKit đối với luồng PWA offline và responsive 375px.
+1. **Mở rộng Barista Kitchen Display System (KDS — `FR-12` nâng cao):** Bổ sung giao diện cho nhân viên quầy cập nhật thời gian thực `PAID -> PREPARING -> READY -> COMPLETED` qua WebSocket / SSE.
+2. **Playwright Cross-Browser E2E:** Mở rộng thêm kiểm thử trình duyệt thật trên Chromium/WebKit đối với luồng PWA offline và responsive 375px.
+3. **Giám sát tập trung (Observability):** Tích hợp Prometheus/Grafana hoặc CloudWatch Logs cho các container Docker trên AWS EC2.
 

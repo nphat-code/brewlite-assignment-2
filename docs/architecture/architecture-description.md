@@ -106,7 +106,7 @@ Backend tổ chức theo 5 Domain Module độc lập cùng `AppController` (`GE
 ### 3.3. Lớp Dữ liệu & Lưu trữ (Persistence Layer — PostgreSQL & Prisma ORM)
 * **Hệ quản trị CSDL:** PostgreSQL 16 (Relational Database) đảm bảo các đặc tính ACID nghiêm ngặt cho dữ liệu tài chính, thanh toán và tồn kho.
 * **Prisma ORM 6:**
-  - `schema.prisma`: Khai báo Declarative Schema tập trung cho 9 thực thể (`User`, `Category`, `Product`, `SizeOption`, `Topping`, `Order`, `OrderItem`, `Payment`, `Voucher`).
+  - `schema.prisma`: Khai báo Declarative Schema tập trung cho 10 thực thể (`User`, `Category`, `Product`, `SizeOption`, `Topping`, `Order`, `OrderItem`, `Payment`, `Voucher`, `LoyaltyTransaction`).
   - **Quy trình di chuyển lược đồ (Migration Workflow):**
     - Môi trường phát triển cục bộ: `npx prisma migrate dev --name <migration_name>` tự động sinh các file SQL có phiên bản trong `prisma/migrations/`.
     - Môi trường CI/CD & Production: Chạy lệnh `npx prisma migrate deploy` không làm mất dữ liệu hiện có.
@@ -123,10 +123,10 @@ Backend tổ chức theo 5 Domain Module độc lập cùng `AppController` (`GE
 
 | Quyết định kiến trúc | Ưu điểm (Pros) | Hạn chế (Cons) | Giải pháp bù đắp / Trade-off |
 | :--- | :--- | :--- | :--- |
-| **Monorepo (`frontend/`, `backend/`, `docs/`)** | • Đồng bộ mã nguồn, dùng chung TypeScript Types (DTO, Enums).<br/>• Quản lý 1 kho GitHub duy nhất, 1 quy trình CI/CD tích hợp. | • Repository phình to theo thời gian.<br/>• Cấu hình build tooling phức tạp hơn. | Sử dụng cấu trúc Monorepo tối giản (npm workspaces), phân định rõ thư mục ứng dụng và tài liệu. |
-| **Next.js App Router (PWA)** | • SSR tăng tốc tải trang ban đầu (FCP thấp).<br/>• Tối ưu SEO cho menu.<br/>• PWA giúp khách đặt món không cần tải App từ Store. | • Khái niệm Server/Client Component dễ gây nhầm lẫn khi mới bắt đầu. | Quy ước rõ ràng: Server Component cho fetch dữ liệu menu, Client Component cho Modal, Cart và Checkout. |
+| **Monorepo (`apps/web`, `apps/api`, `tests/`, `docs/`)** | • Đồng bộ mã nguồn, quản lý tập trung toàn bộ ứng dụng, kiểm thử E2E và tài liệu theo đúng Mục 9.<br/>• Quản lý 1 kho GitHub duy nhất, 1 quy trình CI/CD tích hợp. | • Repository phình to theo thời gian.<br/>• Cấu hình build tooling cần phân tách rõ thư mục. | Sử dụng cấu trúc Monorepo chuẩn hóa (`apps/web`, `apps/api`, `tests/`, `docs/`), phân định rõ thư mục ứng dụng và tài liệu. |
+| **Next.js App Router (PWA)** | • SSR tăng tốc tải trang ban đầu (FCP thấp).<br/>• Tối ưu SEO cho menu.<br/>• PWA (`manifest.ts`, icons) giúp khách đặt món không cần tải App từ Store. | • Khái niệm Server/Client Component dễ gây nhầm lẫn khi mới bắt đầu. | Quy ước rõ ràng: Server Component cho layout/metadata/manifest, Client Component cho Modal, Cart và Checkout. |
 | **NestJS Modular Architecture** | • Cấu trúc chặt chẽ, Dependency Injection mạnh mẽ.<br/>• Dễ dàng viết Unit/Integration test độc lập cho từng Module.<br/>• Tự động sinh Swagger OpenAPI docs. | • Đường cong học tập cao hơn Express thuần.<br/>• Cần viết nhiều boilerplate (Module, Controller, Service). | Đảm bảo tính mở rộng bền vững (Scalability) và chuẩn mực kỹ thuật công nghiệp cho dự án CNPM. |
-| **PostgreSQL + Prisma ORM** | • Đảm bảo toàn vẹn dữ liệu tài chính (ACID).<br/>• Type-safe Database Client chống lỗi cú pháp SQL.<br/>• Migration tự động, có lịch sử rõ ràng. | • Tốn RAM hơn SQLite khi chạy cục bộ.<br/>• Prisma có chi phí trừu tượng hóa (overhead) nhỏ hơn SQL thuần. | Sử dụng Docker Compose để đóng gói PostgreSQL cục bộ; dùng Neon Serverless Postgres cho môi trường Cloud Production. |
+| **PostgreSQL + Prisma ORM** | • Đảm bảo toàn vẹn dữ liệu tài chính (ACID).<br/>• Type-safe Database Client chống lỗi cú pháp SQL.<br/>• Migration tự động, có lịch sử rõ ràng. | • Tốn RAM hơn SQLite khi chạy cục bộ.<br/>• Prisma có chi phí trừu tượng hóa (overhead) nhỏ hơn SQL thuần. | Sử dụng Docker Compose để đóng gói PostgreSQL 16 cục bộ và trên máy chủ AWS EC2 Production (gắn persistent volume, cô lập cổng nội bộ). |
 | **Khóa lạc quan (Optimistic Locking)** | • Không khóa cứng bảng CSDL (non-blocking).<br/>• Cho phép hàng trăm khách xem menu đồng thời mà không nghẽn. | • Giao dịch bị từ chối khi có xung đột (409 Conflict) tại thời điểm mua món cuối cùng. | Bắt lỗi 409 ở Client, giữ nguyên giỏ hàng và thông báo khách đổi món hoặc chọn lại topping. |
 
 ---

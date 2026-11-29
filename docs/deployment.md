@@ -87,15 +87,15 @@ Có 2 phương thức vận hành trên máy trạm lập trình viên:
    ```
 2. **Cài đặt toàn bộ thư viện Monorepo:**
    ```bash
-   npm --prefix backend install
-   npm --prefix frontend install
+   npm --prefix apps/api install
+   npm --prefix apps/web install
    ```
 3. **Thực hiện di chuyển lược đồ CSDL (Prisma Migration) & Nạp dữ liệu mẫu (Seed):**
    ```bash
-   cd backend
+   cd apps/api
    npx prisma migrate deploy
    npx prisma db seed
-   cd ..
+   cd ../..
    ```
 4. **Khởi chạy đồng thời cả Backend và Frontend:**
    ```bash
@@ -140,7 +140,7 @@ Mỗi khi lập trình viên tạo Pull Request hoặc đẩy mã nguồn lên n
    * Kiểm tra lỗi cú pháp, quy ước đặt tên và bảo đảm không có comment rác trong mã nguồn.
 3. **Type Check:**
    ```bash
-   npm run build:check
+   npm run typecheck
    ```
    * Biên dịch kiểm tra kiểu tĩnh TypeScript (`tsc --noEmit`) trên toàn bộ Monorepo.
 4. **Automated Testing:**
@@ -171,8 +171,8 @@ Triển khai thực tế trên máy chủ **AWS EC2 (Ubuntu 26.04 LTS, IP `3.26.
 
 #### Bước 2: Clone mã nguồn & Chạy Script Bootstrap tự động
 ```bash
-git clone https://github.com/nphat-code/swe-project.git
-cd swe-project
+git clone https://github.com/nphat-code/brewlite-assignment-2.git
+cd brewlite-assignment-2
 chmod +x deploy/aws-ec2-bootstrap.sh
 ./deploy/aws-ec2-bootstrap.sh
 newgrp docker

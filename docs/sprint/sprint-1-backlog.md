@@ -11,7 +11,7 @@
 ## 1. MỤC TIÊU SPRINT 1 (SPRINT GOAL)
 
 Hiện thực và bàn giao thành công phiên bản khả dụng đầu tiên (**MVP 1**):
-1. **Repository & Cấu trúc Monorepo:** Hoàn thiện hạ tầng mã nguồn phân tách rõ ràng giữa `frontend/` (Next.js 16), `backend/` (NestJS 10), `docs/` và môi trường CSDL Docker Compose.
+1. **Repository & Cấu trúc Monorepo:** Hoàn thiện hạ tầng mã nguồn phân tách rõ ràng giữa `apps/web/` (Next.js 16), `apps/api/` (NestJS 10), `tests/`, `docs/` và môi trường CSDL Docker Compose.
 2. **Backend API Products:** Triển khai các REST endpoint `GET /products`, `GET /products/:id`, `GET /products/categories`, `GET /products/toppings` kết nối cơ sở dữ liệu PostgreSQL thông qua Prisma ORM.
 3. **Database Seeding:** Script khởi tạo tự động tối thiểu 12 món đồ uống thực tế kèm đầy đủ danh mục (Cà phê Việt Nam, Cà phê Pha Máy, Trà & Trái Cây, Đá Xay) và 6 loại Topping.
 4. **Giao diện Menu Mobile-First & Tùy biến món:** Giao diện Next.js hiển thị danh sách sản phẩm, Tabs phân loại danh mục, Skeleton Loading, màn hình Empty/Error State, cùng modal chi tiết tùy chọn Size (S/M/L), đa Topping và tính giá động.
@@ -70,7 +70,7 @@ Hiện thực và bàn giao thành công phiên bản khả dụng đầu tiên 
   - Minh chứng thực tế (1 lần phát hiện lỗi Run `#24` & 1 lần chạy xanh Run `#25`): [`docs/sprint/ci-evidence/README.md`](ci-evidence/README.md).
 
 ### 3.6 SP1-06: Modal Tùy biến món & Bộ kiểm thử Unit/Flow (5 SP)
-- **Mô tả:** Hoàn thiện `ProductDetailModal.tsx` (Task 4 Assignment 1 / `FR-02`) và bộ kiểm thử tự động cho API, Component và luồng chính Sprint 1.
+- **Mô tả:** Hoàn thiện `ProductDetailModal.tsx` (`FR-02`) và bộ kiểm thử tự động cho API, Component và luồng chính Sprint 1.
 - **Tiêu chí chấp nhận (AC):**
   - Cho phép chọn kích cỡ S/M/L (bắt buộc), chọn nhiều topping, nhập ghi chú, điều chỉnh số lượng và tính tổng giá động chính xác.
   - Hỗ trợ truy cập bàn phím/screen reader (ARIA `dialog`, `aria-pressed`, `checkbox`, phím `Escape`) và chống nhấn đúp khi thêm vào đơn hàng.

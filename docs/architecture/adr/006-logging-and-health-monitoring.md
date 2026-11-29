@@ -4,7 +4,7 @@
 **Đã phê duyệt (Accepted)** — Ngày: 2026-10-24
 
 ## Bối cảnh (Context)
-Khi hệ thống chạy trên môi trường Container hóa và Cloud Production (Docker, Render, Railway), đội ngũ kỹ thuật cần:
+Khi hệ thống chạy trên môi trường Container hóa và Cloud Production (Docker, AWS EC2 Ubuntu), đội ngũ kỹ thuật cần:
 1. Phát hiện sớm sự cố treo ứng dụng, mất kết nối CSDL hoặc rò rỉ bộ nhớ.
 2. Nền tảng điều phối (Orchestrator) cần biết lúc nào container đã sẵn sàng nhận traffic (Readiness Probe) và khi nào container bị lỗi để tự khởi động lại (Liveness Probe).
 3. Khả năng truy vết lỗi và theo dõi luồng giao dịch qua các tầng (Request tracing) mà không làm rò rỉ dữ liệu nhạy cảm (mật khẩu, token) ra log.

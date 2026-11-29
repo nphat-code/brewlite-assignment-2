@@ -157,7 +157,7 @@ $$\text{Xem menu} \longrightarrow \text{Chọn tùy chọn (Size/Topping)} \long
 | **ASM-01** | Thiết bị người dùng | Khách hàng sở hữu thiết bị thông minh (Smartphone, Laptop, Tablet) có trình duyệt web hiện đại (Chrome, Safari, Edge) và kết nối Internet ổn định. |
 | **ASM-02** | Phương thức thanh toán | Khách hàng có khả năng sử dụng các phương thức không tiền mặt (Ví điện tử MoMo, ZaloPay, Thẻ ngân hàng có Internet Banking). |
 | **ASM-03** | Khung giờ hoạt động quầy | Quán cà phê duy trì kết nối mạng ổn định tại quầy Barista trong toàn bộ thời gian mở cửa để tiếp nhận thông tin đơn hàng. |
-| **ASM-04** | Hạ tầng Cloud | Các nhà cung cấp đám mây miễn phí/sinh viên (Vercel, Render, Neon PostgreSQL) duy trì uptime đủ để phục vụ quá trình chấm bài và demo. |
+| **ASM-04** | Hạ tầng Cloud | Máy chủ AWS EC2 Ubuntu cùng Docker Compose, PostgreSQL 16, Nginx và chứng chỉ SSL Let's Encrypt (`nphat-brewlite.duckdns.org`) duy trì uptime ổn định phục vụ chấm bài và demo. |
 
 ### 4.2. Bảng ràng buộc (Constraints)
 | Mã | Phân loại | Ràng buộc cụ thể |
@@ -181,7 +181,7 @@ $$\text{Xem menu} \longrightarrow \text{Chọn tùy chọn (Size/Topping)} \long
 | **RSK-03** | **Gian lận đơn giá từ Client (Price Tampering)**<br/>Người dùng cố tình sửa giá tiền trong payload gửi lên API. | `Nghiêm trọng` | `Thấp` | **Server-side Calculation:** Backend hoàn toàn không tin tưởng đơn giá hay tổng tiền từ client gửi lên. API chỉ nhận `productId`, `sizeOptionId` và `toppingIds`, sau đó tự truy vấn CSDL để tính toán lại 100% tổng tiền hợp lệ. |
 | **RSK-04** | **Database Cold-Start Timeout**<br/>Cơ sở dữ liệu miễn phí trên Cloud rơi vào trạng thái ngủ đông (Sleep mode). | `Trung bình` | `Cao` | Client cài đặt cơ chế tự động thử lại (Retry logic) với thuật toán Exponential Backoff khi gặp mã lỗi 500/503. Backend cấu hình Connection Pooling tối ưu qua Prisma Direct URL. |
 | **RSK-05** | **Nhảy cóc trạng thái đơn (Invalid State Transition)**<br/>Đơn hàng chưa thanh toán bị chuyển nhầm sang pha chế hoặc hoàn tất. | `Cao` | `Trung bình` | Xây dựng cỗ máy trạng thái hữu hạn (Order State Machine) được đóng gói trong hàm `assertTransition`. Mọi hành động chuyển trạng thái vi phạm đồ thị hợp lệ sẽ bị ném lỗi `400 Bad Request` ngay lập tức. |
-| **RSK-06** | **Mất điểm truy vết do thiếu tạo phẩm tuần tự (Traceability Dependency Risk)**<br/>Đề bài quy định task sau không được tính điểm truy vết nếu thiếu tạo phẩm task trước. | `Cao` | `Thấp` | Duy trì file [docs/traceability-matrix.md](file:///c:/Study/HK1Nam3/CNPM/Project/docs/traceability-matrix.md) liên kết 5 cột liên tục qua từng task, kiểm tra chéo theo checklist 9.1 trước khi bắt đầu task kế tiếp. |
+| **RSK-06** | **Mất điểm truy vết do thiếu tạo phẩm tuần tự (Traceability Dependency Risk)**<br/>Đề bài quy định task sau không được tính điểm truy vết nếu thiếu tạo phẩm task trước. | `Cao` | `Thấp` | Duy trì file [`docs/traceability-matrix.md`](../traceability-matrix.md) liên kết 5 cột liên tục qua từng task, kiểm tra chéo theo checklist 9.1 trước khi bắt đầu task kế tiếp. |
 
 ---
 

@@ -43,10 +43,10 @@
 
 * **Frontend:** [Next.js](https://nextjs.org/) (React 19, TypeScript, TailwindCSS v4, App Router, Mobile-First / PWA, Zustand)
 * **Backend:** [NestJS](https://nestjs.com/) (TypeScript, REST API, Modular Architecture, `class-validator`, Passport JWT)
-* **Cơ sở dữ liệu:** PostgreSQL (Neon Serverless PG) + Prisma ORM
-* **Nghiệp vụ cốt lõi:** Order State Machine (`assertTransition`), Idempotent Payment, Optimistic Locking (`version`), Loyalty Points
-* **Thanh toán:** Mock Payment Gateway (Mô phỏng Ví MoMo / VNPay / Thẻ ngân hàng)
-* **DevOps & CI/CD:** Docker Compose, GitHub Actions (`ci.yml`, `cd.yml`), Vercel / Render Cloud Deployment
+* **Cơ sở dữ liệu:** PostgreSQL 16 (Docker Container nội bộ trên AWS EC2, persistent volume) + Prisma ORM
+* **Nghiệp vụ cốt lõi:** Order State Machine (`assertTransition`), Idempotent Payment, Optimistic Locking (`version`), Loyalty Points (`LoyaltyTransaction`)
+* **Thanh toán:** Mock Payment Gateway (Mô phỏng Ví MoMo / VNPay / Thẻ ngân hàng) + PayOS VietQR
+* **DevOps & CI/CD:** Docker Compose, GitHub Actions (`ci.yml`, `cd.yml`), GHCR & AWS EC2 Ubuntu + Nginx SSL HTTPS
 
 ---
 
@@ -55,14 +55,16 @@
 ```plaintext
 brewlite-assignment-2/
 ├── .github/workflows/       # Pipeline CI/CD tự động (ci.yml, cd.yml)
-├── backend/                 # NestJS REST API Server
-│   ├── Dockerfile           # Multi-stage Docker build (Node 20 Alpine)
-│   ├── prisma/              # Prisma Schema, 0001_init Migration & Seed script
-│   ├── src/                 # Auth, Products, Vouchers, Orders, Payments, Health
-│   └── test/                # HTTP End-to-End Tests (Supertest + Jest)
-├── frontend/                # Next.js App Router Web App (Mobile-first PWA)
-│   ├── Dockerfile           # Multi-stage Docker build (Next.js standalone)
-│   └── src/                 # Pages, Modals (Checkout/Confirmation/History), Zustand
+├── apps/
+│   ├── api/                 # NestJS REST API Server
+│   │   ├── Dockerfile       # Multi-stage Docker build (Node 20 Alpine)
+│   │   ├── prisma/          # Prisma Schema, Migrations & Seed script
+│   │   └── src/             # Auth, Products, Vouchers, Orders, Payments, Health
+│   └── web/                 # Next.js App Router Web App (Mobile-first PWA)
+│       ├── Dockerfile       # Multi-stage Docker build (Next.js standalone)
+│       ├── public/icons/    # PWA App Icons (192x192, 512x512)
+│       └── src/             # Pages, manifest.ts, Modals, Zustand
+├── tests/                   # HTTP End-to-End Tests (Supertest + Jest)
 ├── docs/                    # Hồ sơ tài liệu kỹ thuật & Scrum (Task 1 -> Task 5)
 │   ├── requirements/        # Task 1: Bối cảnh, FR/NFR, Use Case spec
 │   ├── diagrams/            # Task 2: Activity, Sequence, Class, Deployment, Use Case
@@ -72,8 +74,10 @@ brewlite-assignment-2/
 │   ├── deployment.md        # Hướng dẫn triển khai & rollback
 │   ├── release-notes.md     # Release Notes v1.0.0
 │   └── DE_BAI_ASSIGNMENT_2_GOC.md # Văn bản đề bài gốc Assignment 2
+├── deploy/                  # Script bootstrap AWS EC2 & cấu hình Nginx Reverse Proxy
 ├── scripts/                 # Script khởi chạy dev đồng thời (dev.mjs)
-├── docker-compose.yml       # Docker Compose trọn bộ 3 services (postgres, backend, frontend)
+├── docker-compose.yml       # Docker Compose local trọn bộ 3 services (postgres, backend, frontend)
+├── docker-compose.prod.yml  # Docker Compose production trên AWS EC2 (PostgreSQL cô lập nội bộ)
 ├── .env.example             # Biến môi trường mẫu
 ├── AGENTS.md                # Quy định dự án (Git push ngay, Zero comment)
 └── README.md                # Tài liệu hướng dẫn dự án
@@ -118,13 +122,13 @@ docker compose down
 2. Khởi động PostgreSQL & cài đặt dependencies:
    ```bash
    docker compose up -d postgres
-   npm --prefix backend install
-   npm --prefix frontend install
+   npm --prefix apps/api install
+   npm --prefix apps/web install
    ```
 3. Chạy migration & seed database:
    ```bash
-   npm --prefix backend exec prisma migrate deploy
-   npm --prefix backend exec prisma db seed
+   npm --prefix apps/api exec prisma migrate deploy
+   npm --prefix apps/api exec prisma db seed
    ```
 4. Khởi chạy đồng thời Backend (`3001`) và Frontend (`3000`):
    ```bash
@@ -136,7 +140,7 @@ docker compose down
 npm run lint
 npm run typecheck
 npm run test
-npm --prefix backend run test:e2e
+npm run test:e2e
 npm run build
 ```
 
@@ -158,7 +162,7 @@ npm run build
 | **Task 2** | **Mô hình hóa hệ thống** (Activity, Sequence, Class Diagram) | Tuần 2 | **2.0** | 🟢 **Đã xong** |
 | **Task 3** | **Thiết kế kiến trúc** (C4/Layered, ADRs, Deployment Diagram) | Tuần 3 | **2.0** | 🟢 **Đã xong** |
 | **Task 4** | **Triển khai Sprint 1** (MVP Menu đồ uống, Seed DB, CI Pipeline) | Sprint 1 | **2.0** | 🟢 **Đã xong** |
-| **Task 5** | **Triển khai Sprint 2, CI/CD & Delivery** (MVP E2E, Tests 3 tầng, Docker 3 services, CD, Docs) | Sprint 2 | **2.0** | 🟢 **Hoàn tất mã nguồn, Docker & CD (chờ gắn secret URL Cloud Production)** |
+| **Task 5** | **Triển khai Sprint 2, CI/CD & Delivery** (MVP E2E, Tests 3 tầng, Docker 3 services, CD, Production AWS EC2 HTTPS) | Sprint 2 | **2.0** | 🟢 **Đã xong (`https://nphat-brewlite.duckdns.org`)** |
 
 ---
 

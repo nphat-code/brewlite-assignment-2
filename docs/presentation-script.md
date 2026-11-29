@@ -1,8 +1,8 @@
 # Kịch Bản Trình Bày & Bảo Vệ Đồ Án — BrewLite
 
 **Đề tài:** BrewLite — Hệ thống đặt và thanh toán đồ uống không dùng tiền mặt (*Cashless Coffee Ordering System*)  
-**Phạm vi:** Assignment 1 (10 Tasks Scrum) & Assignment 2 (5 Tasks: Requirements → Deployment)  
-**Kho mã nguồn:** [https://github.com/nphat-code/swe-project](https://github.com/nphat-code/swe-project)  
+**Phạm vi:** Assignment 2 (5 Tasks: Requirements → Modeling → Architecture → Sprint 1 → Sprint 2, CI/CD & Production Delivery)  
+**Kho mã nguồn:** [https://github.com/nphat-code/brewlite-assignment-2](https://github.com/nphat-code/brewlite-assignment-2)  
 **Live Production:** [https://nphat-brewlite.duckdns.org](https://nphat-brewlite.duckdns.org)  
 **Thời lượng gợi ý:** 6 – 8 phút (trình bày tổng quan + demo trực tiếp)
 
@@ -84,7 +84,7 @@ Mở sẵn các tab sau trước khi quay/trình bày:
    - Lướt nhanh danh sách endpoint REST API (`Auth`, `Products`, `Vouchers`, `Orders`, `Payments`).
 3. **Tab 3 — Healthcheck (`https://nphat-brewlite.duckdns.org/health`):**
    - Chỉ ra `status: "ok"` và `database: { status: "up" }`.
-4. **Tab 4 — GitHub Actions (`https://github.com/nphat-code/swe-project/actions`):**
+4. **Tab 4 — GitHub Actions (`https://github.com/nphat-code/brewlite-assignment-2/actions`):**
    - Cho thấy pipeline CI/CD chạy tự động và trạng thái xanh.
 
 ---
