@@ -48,7 +48,7 @@ jobs:
           node-version: 20
 
       - name: Backend Install, Lint, TypeCheck, Tests & Build
-        working-directory: backend
+        working-directory: apps/api
         run: |
           npm ci
           npx prisma generate
@@ -59,7 +59,7 @@ jobs:
           npm run build
 
       - name: Frontend Install, Lint, TypeCheck & Tests
-        working-directory: frontend
+        working-directory: apps/web
         run: |
           npm ci
           npm run lint
@@ -67,7 +67,7 @@ jobs:
           npm run test -- --ci --coverage
 
       - name: Frontend Production Build
-        working-directory: frontend
+        working-directory: apps/web
         env:
           NEXT_PUBLIC_API_URL: ${{ vars.PRODUCTION_API_URL || 'https://nphat-brewlite.duckdns.org/api' }}
         run: npm run build
@@ -133,8 +133,8 @@ jobs:
         run: |
           LOWER_REPO=$(echo "${{ env.IMAGE_NAMESPACE }}" | tr '[:upper:]' '[:lower:]')
           TAG="${{ steps.tag.outputs.image_tag }}"
-          docker build -t "${{ env.REGISTRY }}/${LOWER_REPO}-backend:${TAG}" -t "${{ env.REGISTRY }}/${LOWER_REPO}-backend:latest" ./backend
-          docker build --build-arg NEXT_PUBLIC_API_URL="${{ vars.PRODUCTION_API_URL || 'http://localhost:3001' }}" -t "${{ env.REGISTRY }}/${LOWER_REPO}-frontend:${TAG}" -t "${{ env.REGISTRY }}/${LOWER_REPO}-frontend:latest" ./frontend
+          docker build -t "${{ env.REGISTRY }}/${LOWER_REPO}-backend:${TAG}" -t "${{ env.REGISTRY }}/${LOWER_REPO}-backend:latest" ./apps/api
+          docker build --build-arg NEXT_PUBLIC_API_URL="${{ vars.PRODUCTION_API_URL || 'https://nphat-brewlite.duckdns.org/api' }}" -t "${{ env.REGISTRY }}/${LOWER_REPO}-frontend:${TAG}" -t "${{ env.REGISTRY }}/${LOWER_REPO}-frontend:latest" ./apps/web
           docker push "${{ env.REGISTRY }}/${LOWER_REPO}-backend:${TAG}"
           docker push "${{ env.REGISTRY }}/${LOWER_REPO}-backend:latest"
           docker push "${{ env.REGISTRY }}/${LOWER_REPO}-frontend:${TAG}"
@@ -154,7 +154,7 @@ jobs:
           EC2_HOST: ${{ secrets.EC2_HOST }}
           EC2_USER: ${{ secrets.EC2_USER || 'ubuntu' }}
           EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
-          EC2_APP_DIR: ${{ vars.EC2_APP_DIR || '/home/ubuntu/swe-project' }}
+          EC2_APP_DIR: ${{ vars.EC2_APP_DIR || '/home/ubuntu/brewlite-assignment-2' }}
           DEPLOY_HOOK_URL: ${{ secrets.PRODUCTION_DEPLOY_HOOK }}
           PRODUCTION_API_URL: ${{ vars.PRODUCTION_API_URL }}
           PRODUCTION_WEB_URL: ${{ vars.PRODUCTION_WEB_URL }}
