@@ -4,8 +4,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { OrderStatus, PaymentStatus, Prisma, Role } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import * as request from 'supertest';
-import { AppModule } from '../src/app.module';
-import { PrismaService } from '../src/prisma/prisma.service';
+import { AppModule } from '../apps/api/src/app.module';
+import { PrismaService } from '../apps/api/src/prisma/prisma.service';
 
 interface StoredUser {
   id: string;

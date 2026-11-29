@@ -1,0 +1,29 @@
+{
+  "moduleFileExtensions": ["js", "json", "ts"],
+  "rootDir": "../apps/api",
+  "roots": ["<rootDir>/../../tests"],
+  "modulePaths": ["<rootDir>/node_modules"],
+  "testEnvironment": "node",
+  "testRegex": ".e2e-spec.ts$",
+  "transform": {
+    "^.+\\.(t|j)s$": [
+      "ts-jest",
+      {
+        "tsconfig": {
+          "module": "commonjs",
+          "moduleResolution": "node",
+          "emitDecoratorMetadata": true,
+          "experimentalDecorators": true,
+          "allowSyntheticDefaultImports": true,
+          "target": "ES2021",
+          "skipLibCheck": true,
+          "baseUrl": ".",
+          "paths": {
+            "*": ["node_modules/*"]
+          }
+        }
+      }
+    ]
+  }
+}
+

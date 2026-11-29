@@ -32,8 +32,8 @@ function runProcess(prefix, color, args) {
   return proc;
 }
 
-const backend = runProcess('BACKEND', cyan, ['--prefix', 'backend', 'run', 'start:dev']);
-const frontend = runProcess('FRONTEND', magenta, ['--prefix', 'frontend', 'run', 'dev']);
+const backend = runProcess('API', cyan, ['--prefix', 'apps/api', 'run', 'start:dev']);
+const frontend = runProcess('WEB', magenta, ['--prefix', 'apps/web', 'run', 'dev']);
 
 const cleanExit = () => {
   try {

@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   ...(isDockerBuild ? { output: 'standalone' as const } : {}),
   turbopack: {
-    root: isDockerBuild ? __dirname : path.resolve(__dirname, '..'),
+    root: isDockerBuild ? __dirname : path.resolve(__dirname, '..', '..'),
   },
   images: {
     remotePatterns: [
