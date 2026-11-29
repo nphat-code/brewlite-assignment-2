@@ -59,8 +59,8 @@ curl -f https://nphat-brewlite.duckdns.org/health
 ### Cách 2: Rollback bằng Image Tag trên GHCR (`sha-<previous>` hoặc `vX.Y.Z`)
 ```bash
 export BREWLITE_IMAGE_TAG=sha-<PREVIOUS_GOOD_SHA>
-docker pull ghcr.io/nphat-code/brewlite-assignment-2-backend:${BREWLITE_IMAGE_TAG}
-docker pull ghcr.io/nphat-code/brewlite-assignment-2-frontend:${BREWLITE_IMAGE_TAG}
+docker pull ghcr.io/nphat-code/brewlite-assignment-2/backend:${BREWLITE_IMAGE_TAG}
+docker pull ghcr.io/nphat-code/brewlite-assignment-2/frontend:${BREWLITE_IMAGE_TAG}
 docker compose -f docker-compose.prod.yml up -d --no-build
 ```
 

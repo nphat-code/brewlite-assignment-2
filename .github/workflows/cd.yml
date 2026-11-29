@@ -133,12 +133,13 @@ jobs:
         run: |
           LOWER_REPO=$(echo "${{ env.IMAGE_NAMESPACE }}" | tr '[:upper:]' '[:lower:]')
           TAG="${{ steps.tag.outputs.image_tag }}"
-          docker build -t "${{ env.REGISTRY }}/${LOWER_REPO}-backend:${TAG}" -t "${{ env.REGISTRY }}/${LOWER_REPO}-backend:latest" ./apps/api
-          docker build --build-arg NEXT_PUBLIC_API_URL="${{ vars.PRODUCTION_API_URL || 'https://nphat-brewlite.duckdns.org/api' }}" -t "${{ env.REGISTRY }}/${LOWER_REPO}-frontend:${TAG}" -t "${{ env.REGISTRY }}/${LOWER_REPO}-frontend:latest" ./apps/web
-          docker push "${{ env.REGISTRY }}/${LOWER_REPO}-backend:${TAG}"
-          docker push "${{ env.REGISTRY }}/${LOWER_REPO}-backend:latest"
-          docker push "${{ env.REGISTRY }}/${LOWER_REPO}-frontend:${TAG}"
-          docker push "${{ env.REGISTRY }}/${LOWER_REPO}-frontend:latest"
+          OCI_SOURCE="https://github.com/${{ github.repository }}"
+          docker build --provenance=false --sbom=false --label "org.opencontainers.image.source=${OCI_SOURCE}" -t "${{ env.REGISTRY }}/${LOWER_REPO}/backend:${TAG}" -t "${{ env.REGISTRY }}/${LOWER_REPO}/backend:latest" ./apps/api
+          docker build --provenance=false --sbom=false --label "org.opencontainers.image.source=${OCI_SOURCE}" --build-arg NEXT_PUBLIC_API_URL="${{ vars.PRODUCTION_API_URL || 'https://nphat-brewlite.duckdns.org/api' }}" -t "${{ env.REGISTRY }}/${LOWER_REPO}/frontend:${TAG}" -t "${{ env.REGISTRY }}/${LOWER_REPO}/frontend:latest" ./apps/web
+          docker push "${{ env.REGISTRY }}/${LOWER_REPO}/backend:${TAG}"
+          docker push "${{ env.REGISTRY }}/${LOWER_REPO}/backend:latest"
+          docker push "${{ env.REGISTRY }}/${LOWER_REPO}/frontend:${TAG}"
+          docker push "${{ env.REGISTRY }}/${LOWER_REPO}/frontend:latest"
 
   deploy-production:
     name: Deploy to Production & Post-Deploy Health Verification
