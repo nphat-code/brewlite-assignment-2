@@ -26,5 +26,6 @@
 * **Các lần chạy xanh liên quan trên `brewlite-assignment-2`:**
   * **CI Pipeline (`ci.yml`) — Run `#7` (Success):** [Actions Run `46223868596`](https://github.com/nphat-code/brewlite-assignment-2/actions/runs/46223868596)
   * **CD Pipeline (`cd.yml`) — Run `#8` (`workflow_dispatch`, kèm Push GHCR — Success):** [Actions Run `46222031045`](https://github.com/nphat-code/brewlite-assignment-2/actions/runs/46222031045)
+  * **GitHub Release tự động (`v1.0.0`):** [BrewLite `v1.0.0`](https://github.com/nphat-code/brewlite-assignment-2/releases/tag/v1.0.0)
 
 ![Pipeline Success Run 10 Summary](cd-success-run-10.png)
