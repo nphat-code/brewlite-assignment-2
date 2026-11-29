@@ -30,17 +30,24 @@ enum PaymentStatus {
   FAILED
 }
 
+enum LoyaltyType {
+  EARN
+  REDEEM
+  EXPIRE
+}
+
 model User {
-  id            String   @id @default(uuid())
-  email         String   @unique
-  password      String
-  fullName      String
-  phone         String?
-  role          Role     @default(CUSTOMER)
-  loyaltyPoints Int      @default(0)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-  orders        Order[]
+  id                  String               @id @default(uuid())
+  email               String               @unique
+  password            String
+  fullName            String
+  phone               String?
+  role                Role                 @default(CUSTOMER)
+  loyaltyPoints       Int                  @default(0)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  orders              Order[]
+  loyaltyTransactions LoyaltyTransaction[]
 
   @@map("users")
 }
@@ -117,10 +124,11 @@ model Order {
   discountAmount Int           @default(0)
   finalAmount    Int
   idempotencyKey String?       @unique
-  items          OrderItem[]
-  payments       Payment[]
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  items               OrderItem[]
+  payments            Payment[]
+  loyaltyTransactions LoyaltyTransaction[]
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
 
   @@map("orders")
 }
@@ -170,4 +178,21 @@ model Voucher {
   createdAt      DateTime  @default(now())
 
   @@map("vouchers")
+}
+
+model LoyaltyTransaction {
+  id           String      @id @default(uuid())
+  userId       String
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orderId      String?
+  order        Order?      @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  points       Int
+  type         LoyaltyType @default(EARN)
+  balanceAfter Int
+  description  String
+  createdAt    DateTime    @default(now())
+
+  @@index([userId])
+  @@index([orderId])
+  @@map("loyalty_transactions")
 }

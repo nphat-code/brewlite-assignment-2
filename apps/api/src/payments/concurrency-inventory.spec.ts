@@ -116,6 +116,16 @@ class InMemoryTransactionalPrisma {
   readonly orders = new Map<string, StoredOrder>();
   readonly orderItems: StoredOrderItem[] = [];
   readonly payments = new Map<string, StoredPayment>();
+  readonly loyaltyTransactions: Array<{
+    id: string;
+    userId: string;
+    orderId: string | null;
+    points: number;
+    type: string;
+    balanceAfter: number;
+    description: string;
+    createdAt: Date;
+  }> = [];
 
   private rowLockChains = new Map<string, Promise<void>>();
   private idCounter = 1;
@@ -508,6 +518,37 @@ class InMemoryTransactionalPrisma {
           return { ...payment };
         },
       },
+      loyaltyTransaction: {
+        create: async (args: {
+          data: {
+            userId: string;
+            orderId?: string | null;
+            points: number;
+            type: string;
+            balanceAfter: number;
+            description: string;
+          };
+        }) => {
+          const entry = {
+            id: this.nextId('loyalty'),
+            userId: args.data.userId,
+            orderId: args.data.orderId ?? null,
+            points: args.data.points,
+            type: args.data.type,
+            balanceAfter: args.data.balanceAfter,
+            description: args.data.description,
+            createdAt: new Date(),
+          };
+          this.loyaltyTransactions.push(entry);
+          recordUndo(() => {
+            const idx = this.loyaltyTransactions.findIndex((item) => item.id === entry.id);
+            if (idx >= 0) {
+              this.loyaltyTransactions.splice(idx, 1);
+            }
+          });
+          return { ...entry };
+        },
+      },
     };
   }
 
@@ -517,6 +558,7 @@ class InMemoryTransactionalPrisma {
   readonly user = this.createClientSlice().user;
   readonly order = this.createClientSlice().order;
   readonly payment = this.createClientSlice().payment;
+  readonly loyaltyTransaction = this.createClientSlice().loyaltyTransaction;
 
   async $transaction<T>(callback: (tx: ReturnType<InMemoryTransactionalPrisma['createClientSlice']>) => Promise<T>): Promise<T> {
     const heldLocks = new Map<string, () => void>();

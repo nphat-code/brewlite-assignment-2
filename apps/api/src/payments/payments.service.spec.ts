@@ -80,6 +80,9 @@ describe('PaymentsService (Task 8 & Task 10.2/10.3/10.4)', () => {
       update: jest.fn(),
       findUnique: jest.fn(),
     },
+    loyaltyTransaction: {
+      create: jest.fn(),
+    },
   };
 
   const mockPrismaService = {

@@ -8,7 +8,15 @@ import {
   Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { OrderStatus, Payment, PaymentStatus, Prisma, Product, Role } from '@prisma/client';
+import {
+  LoyaltyType,
+  OrderStatus,
+  Payment,
+  PaymentStatus,
+  Prisma,
+  Product,
+  Role,
+} from '@prisma/client';
 import { SafeUser } from '../auth/types/auth.types';
 import { assertTransition } from '../orders/order-state-machine';
 import { OrderWithDetails } from '../orders/orders.service';
@@ -285,6 +293,16 @@ export class PaymentsService {
                 select: { loyaltyPoints: true },
               });
               loyaltyPointsBalance = updatedUser.loyaltyPoints;
+              await tx.loyaltyTransaction.create({
+                data: {
+                  userId: order.userId,
+                  orderId: order.id,
+                  points: earned,
+                  type: LoyaltyType.EARN,
+                  balanceAfter: updatedUser.loyaltyPoints,
+                  description: `Tích điểm từ đơn hàng ${order.orderNumber}`,
+                },
+              });
             } else {
               const existingUser = await tx.user.findUnique({
                 where: { id: order.userId },
@@ -400,6 +418,8 @@ export class PaymentsService {
   private async settleOrderLoyaltyPoints(
     tx: Prisma.TransactionClient,
     userId: string | null,
+    orderId: string,
+    orderNumber: string,
     finalAmount: number,
   ): Promise<{ earned: number; balance: number | null }> {
     if (!userId) {
@@ -411,6 +431,16 @@ export class PaymentsService {
         where: { id: userId },
         data: { loyaltyPoints: { increment: earned } },
         select: { loyaltyPoints: true },
+      });
+      await tx.loyaltyTransaction.create({
+        data: {
+          userId,
+          orderId,
+          points: earned,
+          type: LoyaltyType.EARN,
+          balanceAfter: updatedUser.loyaltyPoints,
+          description: `Tích điểm từ đơn hàng ${orderNumber}`,
+        },
       });
       return { earned, balance: updatedUser.loyaltyPoints };
     }
@@ -489,7 +519,13 @@ export class PaymentsService {
         },
       });
 
-      const loyalty = await this.settleOrderLoyaltyPoints(tx, order.userId, order.finalAmount);
+      const loyalty = await this.settleOrderLoyaltyPoints(
+        tx,
+        order.userId,
+        order.id,
+        order.orderNumber,
+        order.finalAmount,
+      );
 
       const updatedOrder = await tx.order.findUniqueOrThrow({
         where: { id: order.id },

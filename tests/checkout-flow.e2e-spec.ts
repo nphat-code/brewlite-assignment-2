@@ -542,6 +542,30 @@ class InMemoryE2EPrisma {
     },
   };
 
+  loyaltyTransaction = {
+    create: async (args: {
+      data: {
+        userId: string;
+        orderId?: string | null;
+        points: number;
+        type: string;
+        balanceAfter: number;
+        description: string;
+      };
+    }) => {
+      return {
+        id: randomUUID(),
+        userId: args.data.userId,
+        orderId: args.data.orderId ?? null,
+        points: args.data.points,
+        type: args.data.type,
+        balanceAfter: args.data.balanceAfter,
+        description: args.data.description,
+        createdAt: new Date(),
+      };
+    },
+  };
+
   $transaction<T>(fn: (tx: this) => Promise<T>): Promise<T> {
     const run = async (): Promise<T> => {
       const usersSnap = this.users.map((u) => ({ ...u }));
