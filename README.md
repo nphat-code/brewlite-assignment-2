@@ -4,7 +4,7 @@
 
 > **Mô hình quy trình:** Chuỗi quy trình phát triển 5 Tasks tuần tự (Khai thác yêu cầu $\rightarrow$ Mô hình hóa $\rightarrow$ Kiến trúc $\rightarrow$ Sprint 1 $\rightarrow$ Sprint 2 & CI/CD Delivery)  
 > **Product Vision:** *"BrewLite giúp khách hàng đặt và thanh toán đồ uống không dùng tiền mặt chỉ trong vài chạm, giảm thời gian xếp hàng và nhận đơn nhanh tại quầy."*  
-> **Kho mã nguồn:** [nphat-code/swe-project](https://github.com/nphat-code/swe-project)  
+> **Kho mã nguồn:** [nphat-code/brewlite-assignment-2](https://github.com/nphat-code/brewlite-assignment-2)  
 > 🌐 **Live Production URL (AWS EC2):** [https://nphat-brewlite.duckdns.org](https://nphat-brewlite.duckdns.org)  
 > 🔌 **Live REST API:** [https://nphat-brewlite.duckdns.org/api](https://nphat-brewlite.duckdns.org/api)  
 > 🩺 **Live Health Probe:** [https://nphat-brewlite.duckdns.org/health](https://nphat-brewlite.duckdns.org/health) (`status: ok`, `database: up`, `latency: 1ms`)
@@ -13,10 +13,9 @@
 
 ## 📚 Hồ Sơ Tài Liệu Dự Án (Assignment 2 Deliverables)
 
-* 📜 **[Đặc Tả Đề Bài Gốc Assignment 1 (10 Tasks Scrum)](docs/DE_BAI_ASSIGNMENT_1_GOC.md):** Toàn văn nội dung gốc 12 mục của Assignment 1, lộ trình 3 Sprint và tiêu chí chấm Task 1–10.
 * 📜 **[Đặc Tả Đề Bài Gốc Assignment 2 (Single Source of Truth)](docs/DE_BAI_ASSIGNMENT_2_GOC.md):** Toàn văn nội dung gốc 9 mục của Assignment 2, tiêu chuẩn kỹ thuật, thang điểm chi tiết (5 Task x 2.0đ) và checklist 9.1 nộp bài.
 * 📑 **Tài liệu Task 1 — Khai thác & Đặc tả Yêu cầu (2.0đ):**
-  * 📝 [Danh mục 10 User Stories & Acceptance Criteria (Assignment 1)](docs/requirements/user-stories.md)
+  * 📝 [Danh mục 10 User Stories & Acceptance Criteria](docs/requirements/user-stories.md)
   * 📋 [Task 1.1: Bối cảnh, Stakeholder & Phạm vi](docs/requirements/context-and-scope.md)
   * 📋 [Task 1.2: Danh mục yêu cầu FR/NFR & Sơ đồ Use Case tổng quát](docs/requirements/system-requirements-matrix.md)
   * 📋 [Task 1.3: Đặc tả Use Case trọng tâm (Đặt hàng & Thanh toán)](docs/requirements/core-use-case-specification.md)
@@ -54,7 +53,7 @@
 ## 📁 Cấu trúc Thư mục Monorepo
 
 ```plaintext
-swe-project/
+brewlite-assignment-2/
 ├── .github/workflows/       # Pipeline CI/CD tự động (ci.yml, cd.yml)
 ├── backend/                 # NestJS REST API Server
 │   ├── Dockerfile           # Multi-stage Docker build (Node 20 Alpine)

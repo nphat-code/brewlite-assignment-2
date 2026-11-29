@@ -2,7 +2,7 @@
 
 > **Căn cứ đề bài:** Mục 6.2 (Task 4.2 – Quản lý tài liệu) trong tệp đặc tả gốc [`docs/DE_BAI_ASSIGNMENT_2_GOC.md`](DE_BAI_ASSIGNMENT_2_GOC.md).  
 > **Quy định đề bài:** *"Đưa toàn bộ tạo phẩm của Task 1–3 vào thư mục `docs`. Mọi thay đổi yêu cầu, sơ đồ hoặc kiến trúc phải đi qua commit/pull request và ghi rõ lý do."*  
-> **Kho mã nguồn:** [https://github.com/nphat-code/swe-project](https://github.com/nphat-code/swe-project)
+> **Kho mã nguồn:** [https://github.com/nphat-code/brewlite-assignment-2](https://github.com/nphat-code/brewlite-assignment-2)
 
 ---
 
@@ -12,7 +12,6 @@ Thư mục `docs/` được cấu trúc phân cấp chặt chẽ, tương ứng 
 
 ```plaintext
 docs/
-├── DE_BAI_ASSIGNMENT_1_GOC.md   # Văn bản gốc 12 mục của Assignment 1 (10 Tasks Scrum)
 ├── DE_BAI_ASSIGNMENT_2_GOC.md   # Single Source of Truth: Văn bản gốc 9 mục của Assignment 2
 ├── README.md                    # Tài liệu này: Mục lục hồ sơ & Quy chế kiểm soát tài liệu
 ├── traceability-matrix.md       # Mục 8: Ma trận truy vết yêu cầu (FR/NFR -> Diagram -> Code)

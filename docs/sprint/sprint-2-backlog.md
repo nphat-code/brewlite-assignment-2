@@ -1,7 +1,7 @@
 # 🏃 SPRINT 2 BACKLOG, BURNDOWN CHART, REVIEW & RETROSPECTIVE
 
 > **Dự án:** BrewLite — Hệ thống đặt đồ uống không dùng tiền mặt  
-> **Căn cứ đề bài:** Mục 2.4, 8, 9, 11 ([`docs/DE_BAI_ASSIGNMENT_1_GOC.md`](../DE_BAI_ASSIGNMENT_1_GOC.md)) & Mục 7 ([`docs/DE_BAI_ASSIGNMENT_2_GOC.md`](../DE_BAI_ASSIGNMENT_2_GOC.md))  
+> **Căn cứ đề bài:** Mục 7 ([`docs/DE_BAI_ASSIGNMENT_2_GOC.md`](../DE_BAI_ASSIGNMENT_2_GOC.md))  
 > **Sprint Goal:** *"Hoàn thành luồng đặt và thanh toán không dùng tiền mặt end-to-end (giỏ hàng, JWT, State Machine, thanh toán idempotent, tồn kho đồng thời, lịch sử đơn), đóng gói Docker Compose 3 services và tự động hóa kiểm thử + CI/CD."*  
 > **Thời gian Sprint 2:** 2 tuần (10 ngày làm việc — Học kỳ I Năm học 2026–2027)  
 > **Tổng Story Points cam kết:** 33 SP (`33 / 33 SP` hoàn thành — Đạt 100%)

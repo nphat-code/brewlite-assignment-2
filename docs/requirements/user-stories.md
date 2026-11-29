@@ -1,7 +1,7 @@
-# 📝 USER STORIES & ACCEPTANCE CRITERIA (ASSIGNMENT 1)
+# 📝 USER STORIES & ACCEPTANCE CRITERIA
 ## Dự án: BrewLite — Ứng dụng đặt cà phê không dùng tiền mặt
 
-> **Căn cứ đề bài:** Mục 4.3 & Mục 8 ([`docs/DE_BAI_ASSIGNMENT_1_GOC.md`](../DE_BAI_ASSIGNMENT_1_GOC.md))  
+> **Căn cứ đề bài:** [`docs/DE_BAI_ASSIGNMENT_2_GOC.md`](../DE_BAI_ASSIGNMENT_2_GOC.md)  
 > **Quy chuẩn viết:** *"Là một `<vai trò>`, tôi muốn `<hành động>`, để `<giá trị>`"* kèm Tiêu chí chấp nhận (Acceptance Criteria) có thể kiểm chứng.
 
 ---

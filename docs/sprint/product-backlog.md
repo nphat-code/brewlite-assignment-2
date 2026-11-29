@@ -1,9 +1,9 @@
 # 📋 PRODUCT BACKLOG HỆ THỐNG BREWLITE
 
 > **Dự án:** BrewLite — Hệ thống đặt đồ uống không dùng tiền mặt  
-> **Căn cứ đề bài:** Mục 8 ([`docs/DE_BAI_ASSIGNMENT_1_GOC.md`](../DE_BAI_ASSIGNMENT_1_GOC.md)) & Mục 6.1, 7.1 ([`docs/DE_BAI_ASSIGNMENT_2_GOC.md`](../DE_BAI_ASSIGNMENT_2_GOC.md)).  
+> **Căn cứ đề bài:** Mục 6.1, 7.1 ([`docs/DE_BAI_ASSIGNMENT_2_GOC.md`](../DE_BAI_ASSIGNMENT_2_GOC.md)).  
 > **Tài liệu User Stories chi tiết:** [`docs/requirements/user-stories.md`](../requirements/user-stories.md) (`US-01` $\rightarrow$ `US-10`).  
-> **Kho mã nguồn:** [https://github.com/nphat-code/swe-project](https://github.com/nphat-code/swe-project)
+> **Kho mã nguồn:** [https://github.com/nphat-code/brewlite-assignment-2](https://github.com/nphat-code/brewlite-assignment-2)
 
 ---
 
