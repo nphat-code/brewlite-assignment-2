@@ -1,4 +1,4 @@
-%%{init: {'themeCSS': '.actor-line { stroke-dasharray: 8 6 !important; }'}}%%
+%%{init: {'theme': 'default', 'themeVariables': {'background': '#ffffff'}, 'themeCSS': 'svg { background-color: #ffffff !important; } .actor-line { stroke-dasharray: 8 6 !important; }'}}%%
 sequenceDiagram
     autonumber
     participant Customer
@@ -59,3 +59,4 @@ sequenceDiagram
         UI->>UI: useCartStore.addItem() & đồng bộ localStorage
         UI-->>-Customer: Đóng Modal & cập nhật badge số lượng trên Header
     end
+
