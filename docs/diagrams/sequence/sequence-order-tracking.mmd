@@ -12,7 +12,7 @@ sequenceDiagram
     API->>+DB: SELECT * FROM orders JOIN items, payments WHERE userId = ? ORDER BY createdAt DESC
     DB-->>-API: Danh sách đơn hàng cá nhân
     API-->>-UI: 200 OK (orders[])
-    UI-->>-Customer: Hiển thị mã đơn (#xxxxxx), trạng thái & tổng tiền
+    UI-->>-Customer: Hiển thị mã đơn (orderNumber), trạng thái & tổng tiền
 
     alt Khách hàng bấm Hủy đơn (PENDING / PAYMENT_FAILED / PAID)
         Customer->>+UI: Click "Hủy đơn hàng"

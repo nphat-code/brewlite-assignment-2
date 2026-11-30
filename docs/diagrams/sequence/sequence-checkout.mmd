@@ -36,7 +36,7 @@ sequenceDiagram
         end
         API->>API: Server-side Calculation (totalAmount, discountAmount, finalAmount)
         API->>+DB: INSERT INTO orders (status = PENDING) & order_items
-        DB-->>-API: Order created (orderId, orderNumber #xxxxxx)
+        DB-->>-API: Order created (orderId, orderNumber)
         API-->>-UI: 201 Created (orderId, orderNumber, finalAmount)
 
         UI->>UI: Sinh UUIDv4 Idempotency-Key
@@ -72,7 +72,7 @@ sequenceDiagram
                 DB-->>-API: Transaction hoàn tất
                 API-->>-UI: 200 OK { success: true, order, payment, loyaltyPointsEarned }
                 UI->>UI: Xóa sạch giỏ hàng (useCartStore.clearCart)
-                UI-->>-Customer: OrderConfirmationModal: Mã lấy nước (#xxxxxx), Điểm thưởng, Hẹn 5-7 phút
+                UI-->>-Customer: OrderConfirmationModal: Mã lấy nước (orderNumber), Điểm thưởng, Hẹn 5-7 phút
             end
         end
     end
