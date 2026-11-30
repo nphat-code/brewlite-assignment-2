@@ -178,13 +178,13 @@ Tài liệu yêu cầu phần mềm (SRS rút gọn tại \texttt{docs/requireme
 \hline
 \textbf{FR-05} & Khởi tạo đơn hàng & Must & \texttt{POST /orders} tính lại giá hoàn toàn phía Server từ CSDL; tạo bản ghi \texttt{Order} ở trạng thái khởi tạo \texttt{PENDING} và mã hiển thị \texttt{\#xxxxxx}. \\
 \hline
-\textbf{FR-06} & Thanh toán không tiền mặt & Must & \texttt{POST /payments} bắt buộc header \texttt{Idempotency-Key}; mô phỏng MoMo/VNPay/Thẻ/Ví; thành công chuyển \texttt{PAID}, thất bại chuyển \texttt{PAYMENT\_FAILED}. \\
+\textbf{FR-06} & Thanh toán không tiền mặt & Must & \texttt{POST /payments} (Ví/Thẻ mô phỏng, bắt buộc \texttt{Idempotency-Key}) song song PayOS VietQR (\texttt{POST /payments/payos}); thành công chuyển \texttt{PAID}, thất bại chuyển \texttt{PAYMENT\_FAILED}. \\
 \hline
 \textbf{FR-07} & Máy trạng thái đơn (State Machine)& Must & Kiểm soát chuyển trạng thái qua \texttt{assertTransition} (ma trận $7 \times 7$); chặn nhảy cóc bằng HTTP \texttt{400 Bad Request}. \\
 \hline
 \textbf{FR-08} & Kiểm soát tồn kho đồng thời & Must & Khóa lạc quan (Optimistic Locking) bằng cột \texttt{Product.version} trong Prisma \texttt{\$transaction}; trả về HTTP \texttt{409 Conflict} khi xung đột. \\
 \hline
-\textbf{FR-09} & Tích điểm thành viên (Loyalty) & Should & Tự động cộng điểm thưởng (\texttt{Math.floor(finalAmount / 10000)}) vào \texttt{User.loyaltyPoints} khi đơn chuyển sang \texttt{PAID}. \\
+\textbf{FR-09} & Tích điểm thành viên (Loyalty) & Should & Tự động cộng điểm thưởng (\texttt{Math.floor(finalAmount / 10000)}) vào \texttt{User.loyaltyPoints} và ghi sổ cái \texttt{LoyaltyTransaction} khi đơn chuyển sang \texttt{PAID}. \\
 \hline
 \textbf{FR-10} & Xem lịch sử đơn hàng & Must & \texttt{GET /orders/me} hiển thị danh sách đơn cá nhân, hỗ trợ thanh toán lại đơn \texttt{PAYMENT\_FAILED} hoặc hủy đơn hợp lệ. \\
 \hline
@@ -279,32 +279,53 @@ Sơ đồ Hoạt động của hệ thống được thiết kế theo chuẩn U
 \end{figure}
 
 \newpage
-\subsection{Sơ đồ Tuần tự (Sequence Diagram -- Task 2.2)}
-Sơ đồ Tuần tự mô hình hóa chi tiết trình tự trao đổi thông điệp qua các lớp kiến trúc:
+\subsection{Bộ Sơ đồ Tuần tự (Sequence Diagrams -- Task 2.2)}
+Nhằm bao phủ trọn vẹn toàn bộ luồng nghiệp vụ MVP và đồng bộ 100\% với mã nguồn thực tế trong \texttt{apps/api/src} và \texttt{apps/web/src}, hệ thống xây dựng bộ \textbf{4 sơ đồ tuần tự}:
 \begin{itemize}
-  \item \textbf{Các đối tượng tham gia (Lifelines):} \texttt{Customer}, \texttt{Next.js UI}, \texttt{OrderController}, \texttt{OrderService}, \texttt{PrismaService}, \texttt{PostgreSQL DB}, \texttt{PaymentService}.
-  \item \textbf{Khung tương tác (Combined Fragments):} 
+  \item \textbf{Các lifeline chuẩn (Use Case trọng tâm):} \texttt{Customer} $\rightarrow$ \texttt{Next.js UI} $\rightarrow$ \texttt{NestJS API} $\rightarrow$ \texttt{Database (PostgreSQL)} $\rightarrow$ \texttt{Payment Service (Mock / PayOS)}.
+  \item \textbf{Khung tương tác (Combined Fragments):}
     \begin{itemize}
-      \item \texttt{alt}: Xử lý rẽ nhánh cho kịch bản đủ hàng đối chiếu với kịch bản xung đột phiên bản Optimistic Lock.
-      \item \texttt{opt}: Nhánh tùy chọn áp dụng mã giảm giá hoặc tích lũy điểm thưởng thành viên.
-      \item \texttt{loop}: Lặp qua từng món trong đơn để thẩm định tính toàn vẹn của giá gốc và giá topping.
+      \item \texttt{alt}: Xử lý rẽ nhánh chưa đăng nhập JWT, hết hàng/xung đột phiên bản Optimistic Lock (\texttt{409 Conflict}), khóa \texttt{Idempotency-Key} trùng lặp, thanh toán thất bại (\texttt{PAYMENT\_FAILED}) và phân quyền RBAC Barista.
+      \item \texttt{opt}: Nhánh áp dụng mã Voucher giảm giá (\texttt{voucherCode}) và nhánh hoàn tồn kho tự động khi hủy đơn đã \texttt{PAID}.
+      \item \texttt{par}: Tải song song danh mục và thực đơn, tải song song chi tiết món và topping.
     \end{itemize}
 \end{itemize}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.92\textwidth,height=0.65\textheight,keepaspectratio]{figures/sequence-checkout.png}
-  \caption{Sơ đồ Tuần tự (Sequence Diagram) Use Case Đặt và Thanh toán đơn hàng}
+  \includegraphics[width=0.95\textwidth,height=0.72\textheight,keepaspectratio]{figures/sequence-checkout.png}
+  \caption{Sơ đồ Tuần tự trọng tâm: Đặt hàng và Thanh toán trực tuyến (khớp \texttt{OrdersService} \& \texttt{PaymentsService})}
   \label{fig:sequence-checkout}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth,height=0.72\textheight,keepaspectratio]{figures/sequence-menu-customize.png}
+  \caption{Sơ đồ Tuần tự bổ sung: Duyệt Menu, Lọc danh mục và Tùy biến đồ uống}
+  \label{fig:sequence-menu-customize}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth,height=0.72\textheight,keepaspectratio]{figures/sequence-auth.png}
+  \caption{Sơ đồ Tuần tự bổ sung: Đăng ký, Đăng nhập và Khôi phục phiên JWT}
+  \label{fig:sequence-auth}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth,height=0.72\textheight,keepaspectratio]{figures/sequence-order-tracking.png}
+  \caption{Sơ đồ Tuần tự bổ sung: Lịch sử đơn hàng, Hủy đơn hoàn kho và Điều phối Barista}
+  \label{fig:sequence-order-tracking}
 \end{figure}
 
 \newpage
 \subsection{Sơ đồ Lớp miền nghiệp vụ (Class Diagram -- Task 2.3)}
-Mô hình lớp miền nghiệp vụ (Domain Model) phản ánh chính xác cấu trúc thực thể và quan hệ trong CSDL PostgreSQL (\texttt{backend/prisma/schema.prisma}):
+Mô hình lớp miền nghiệp vụ (Domain Model) phản ánh chính xác cấu trúc thực thể và quan hệ trong CSDL PostgreSQL (\texttt{apps/api/prisma/schema.prisma}):
 \begin{itemize}
-  \item \textbf{Các lớp chính:} \texttt{User}, \texttt{Product}, \texttt{ProductCategory}, \texttt{Topping}, \texttt{Order}, \texttt{OrderItem}, \texttt{Payment}, \texttt{Voucher}.
-  \item \textbf{Thuộc tính \& Phương thức:} Thể hiện rõ kiểu dữ liệu, phạm vi truy cập (\texttt{public}, \texttt{private}), trường khóa lạc quan \texttt{Product.version}, khóa chống lặp \texttt{Payment.idempotencyKey} và các phương thức cốt lõi (\texttt{assertTransition()}, \texttt{calculateLoyaltyPoints()}).
-  \item \textbf{Quan hệ:} Thể hiện rõ quan hệ Kết tập (Aggregation), Hợp thành (Composition giữa \texttt{Order} và \texttt{OrderItem}) và Đa số lượng ($1 - 1$, $1 - n$).
+  \item \textbf{Các lớp chính:} \texttt{User}, \texttt{Product}, \texttt{Order}, \texttt{OrderItem}, \texttt{Payment}, \texttt{Promotion} (\texttt{Voucher}) và \texttt{LoyaltyTransaction} (đủ 7 lớp bắt buộc kèm 7 enum trạng thái).
+  \item \textbf{Thuộc tính \& Phương thức:} Thể hiện rõ kiểu dữ liệu, phạm vi truy cập (\texttt{public}, \texttt{private}), trường khóa lạc quan \texttt{Product.version}, khóa chống lặp \texttt{Payment.idempotencyKey}, giao dịch điểm thưởng \texttt{LoyaltyTransaction} và các phương thức cốt lõi (\texttt{assertTransition()}, \texttt{calculateLoyaltyPoints()}).
+  \item \textbf{Quan hệ:} Thể hiện rõ quan hệ Kết tập (Aggregation), Hợp thành (Composition giữa \texttt{Order} và \texttt{OrderItem}) và Đa số lượng ($1 - 1$, $1 - 0..*$, $0..1 - 0..*$).
 \end{itemize}
 
 \begin{figure}[H]
@@ -328,7 +349,7 @@ Hệ thống lựa chọn mô hình kiến trúc \textbf{Modular Monolith} kết
 \subsubsection{Các bản ghi quyết định kiến trúc (Architecture Decision Records -- ADR)}
 Toàn bộ 6 quyết định kiến trúc trọng yếu được lưu trữ tại \texttt{docs/architecture/adr/}:
 \begin{enumerate}[1.]
-  \item \textbf{ADR-001 (\texttt{001-monorepo-structure.md}):} Tổ chức Monorepo tích hợp \texttt{frontend/}, \texttt{backend/}, \texttt{docs/} và \texttt{.github/workflows/} trong một kho mã nguồn duy nhất, đồng bộ kiểm thử và truy vết tài liệu.
+  \item \textbf{ADR-001 (\texttt{001-monorepo-structure.md}):} Tổ chức Monorepo theo đúng Mục 9 đề bài gồm \texttt{apps/web/}, \texttt{apps/api/}, \texttt{tests/}, \texttt{docs/} và \texttt{.github/workflows/} trong một kho mã nguồn duy nhất, đồng bộ kiểm thử và truy vết tài liệu.
   \item \textbf{ADR-002 (\texttt{002-frontend-nextjs-pwa.md}):} Lựa chọn Next.js App Router, PWA và Zustand Store lưu \texttt{localStorage} để đạt tốc độ tải nhanh và bảo toàn giỏ hàng khi đăng nhập hoặc thanh toán lại.
   \item \textbf{ADR-003 (\texttt{003-backend-nestjs-modular.md}):} Xây dựng Backend NestJS theo kiến trúc Modular Monolith hướng miền, tách bạch Controller -- Service -- Prisma và cài đặt máy trạng thái đơn hàng (\texttt{assertTransition}).
   \item \textbf{ADR-004 (\texttt{004-postgresql-and-prisma-orm.md}):} Sử dụng PostgreSQL 16 kết hợp Prisma ORM và khóa lạc quan \texttt{Product.version} trong \texttt{\$transaction} để chống bán vượt tồn kho (overselling) mà không gây khóa chết (deadlock).
@@ -347,7 +368,7 @@ Sơ đồ Triển khai hệ thống được mô hình hóa theo chuẩn UML 2.0
       \item \textbf{Reverse Proxy \& SSL Termination:} Tiếp nhận lưu lượng HTTPS 443, định tuyến tới dịch vụ Web/API và giám sát định kỳ qua \texttt{GET /health}.
       \item \textbf{Container \texttt{frontend}:} Ứng dụng Next.js Standalone (cổng nội bộ \texttt{3000}).
       \item \textbf{Container \texttt{backend}:} Máy chủ NestJS REST API (cổng nội bộ \texttt{3001}), tự động chạy \texttt{npx prisma migrate deploy} khi khởi động.
-      \item \textbf{Container / Managed \texttt{postgres}:} Cơ sở dữ liệu PostgreSQL 16 (cổng \texttt{5432}) gắn ổ cứng bền vững (Persistent Volume / Neon PostgreSQL), cô lập trong mạng nội bộ không mở trực tiếp ra Internet.
+      \item \textbf{Container \texttt{postgres}:} Cơ sở dữ liệu PostgreSQL 16 (bind \texttt{127.0.0.1:5432} nội bộ) gắn ổ cứng bền vững (\texttt{postgres\_prod\_data} trên AWS EC2), cô lập hoàn toàn trong mạng nội bộ Docker, không mở cổng trực tiếp ra Internet.
     \end{itemize}
 \end{itemize}
 
@@ -362,29 +383,43 @@ Sơ đồ Triển khai hệ thống được mô hình hóa theo chuẩn UML 2.0
 \section{Hiện thực Sprint 1 và Tích hợp liên tục CI (Task 4)}
 
 \subsection{Thiết lập Repository và Môi trường phát triển}
-Kho mã nguồn dự án được khởi tạo tại GitHub: \url{https://github.com/nphat-code/swe-project}. Dự án tuân thủ nghiêm ngặt quy tắc Git:
+Kho mã nguồn dự án được khởi tạo tại GitHub: \url{https://github.com/nphat-code/brewlite-assignment-2} theo đúng cấu trúc chuẩn Mục 9 (\texttt{apps/web}, \texttt{apps/api}, \texttt{tests}, \texttt{docs}). Dự án tuân thủ nghiêm ngặt quy tắc Git:
 \begin{itemize}
-  \item Quy chuẩn Commit: Tuân thủ Conventional Commits (\texttt{feat:}, \texttt{fix:}, \texttt{chore:}, \texttt{docs:}).
-  \item Bảo mật cấu hình: File \texttt{.env} được giữ kín, tệp mẫu \texttt{.env.example} được công khai để chuẩn hóa cấu hình.
+  \item Quy chuẩn Commit: Tuân thủ Conventional Commits (\texttt{feat:}, \texttt{fix:}, \texttt{chore:}, \texttt{docs:}, \texttt{refactor:}).
+  \item Bảo mật cấu hình: File \texttt{.env} và khóa SSH \texttt{.pem} được loại trừ trong \texttt{.gitignore}, chỉ công khai tệp mẫu \texttt{.env.example}.
 \end{itemize}
 
 \subsection{Hiện thực MVP Sprint 1: Luồng xem thực đơn (23 / 23 SP)}
 Sprint 1 hoàn thành 100\% mục tiêu với 23 Story Points cam kết (\texttt{docs/sprint/sprint-1-backlog.md}):
 \begin{itemize}
   \item \textbf{API Endpoints (\texttt{ProductsModule}):} \texttt{GET /products} (lọc theo danh mục và từ khóa), \texttt{GET /products/:id}, \texttt{GET /products/categories} và \texttt{GET /products/toppings}.
-  \item \textbf{Database Seed:} Script \texttt{backend/prisma/seed.ts} nạp tự động 12 món đồ uống thuộc 4 danh mục thực tế (\textit{Cà phê Việt Nam, Cà phê Pha Máy, Trà \& Trái Cây, Đá Xay \& Thức Uống Đá}) cùng 6 loại topping.
-  \item \textbf{Giao diện Mobile-First \& Tùy biến món:} Thanh lọc danh mục, thẻ sản phẩm định dạng tiền tệ VND (\texttt{35.000đ}), đầy đủ 3 trạng thái UX (Skeleton Loading, Empty State, Error State) và \texttt{ProductDetailModal} chọn Size (S/M/L), đa Topping và tính tổng giá động.
+  \item \textbf{Database Seed:} Script \texttt{apps/api/prisma/seed.ts} nạp tự động 12 món đồ uống thuộc 4 danh mục thực tế (\textit{Cà phê Việt Nam, Cà phê Pha Máy, Trà \& Trái Cây, Đá Xay \& Thức Uống Đá}) cùng 6 loại topping.
+  \item \textbf{Giao diện Mobile-First / PWA \& Tùy biến món:} Thanh lọc danh mục, thẻ sản phẩm định dạng tiền tệ VND (\texttt{35.000đ}), \texttt{manifest.ts} + icons PWA (\texttt{/manifest.webmanifest}), đầy đủ 3 trạng thái UX (Skeleton Loading, Empty State, Error State) và \texttt{ProductDetailModal} chọn Size (S/M/L), đa Topping và tính tổng giá động.
 \end{itemize}
 
 \subsection{Pipeline Tích hợp liên tục (Continuous Integration -- CI)}
-Quy trình CI được thiết lập tự động hóa hoàn toàn bằng \textbf{GitHub Actions} (\texttt{.github/workflows/ci.yml}) cho cả \texttt{backend} và \texttt{frontend}:
+Quy trình CI được thiết lập tự động hóa hoàn toàn bằng \textbf{GitHub Actions} (\texttt{.github/workflows/ci.yml}, đã nâng cấp Action lên Node 24 với \texttt{0 warnings}) cho cả \texttt{apps/api} và \texttt{apps/web}:
 \begin{enumerate}[1.]
   \item \textbf{Install \& Prisma Client:} Cài đặt thư viện tái lập (\texttt{npm ci}) và sinh Prisma Client (\texttt{npx prisma generate}).
   \item \textbf{Lint \& Static Type Check:} Chạy ESLint (\texttt{npm run lint}) và kiểm tra kiểu tĩnh TypeScript (\texttt{npx tsc --noEmit}).
-  \item \textbf{Automated Testing:} Tự động chạy toàn bộ bộ kiểm thử Jest Unit/Integration (\texttt{--coverage}) và HTTP E2E (\texttt{npm run test:e2e}).
+  \item \textbf{Automated Testing:} Tự động chạy toàn bộ bộ kiểm thử Jest Unit/Integration (\texttt{--coverage}) và HTTP E2E (\texttt{tests/checkout-flow.e2e-spec.ts}).
   \item \textbf{Production Build:} Biên dịch xác thực \texttt{nest build} và \texttt{next build}.
-  \item \textbf{Minh chứng thực thi CI (\texttt{docs/sprint/ci-evidence/README.md}):} Lưu trữ bằng chứng 1 lần pipeline phát hiện lỗi ESLint và chặn merge (Run \texttt{\#24}) và 1 lần pipeline vượt qua toàn bộ quality gate sau khi khắc phục (Run \texttt{\#25}).
+  \item \textbf{Minh chứng Pull Request \& Thực thi CI/CD (\texttt{docs/sprint/ci-evidence/README.md}):} Pull Request \texttt{\#1} (\url{https://github.com/nphat-code/brewlite-assignment-2/pull/1}) chạy CI xanh và merge vào \texttt{main}; lưu trữ ảnh chụp 1 lần pipeline phát hiện lỗi GHCR manifest (Run \texttt{\#6} -- \texttt{46220832023}) và 1 lần pipeline chạy xanh toàn trình \texttt{0 warnings} sau khi khắc phục (Run \texttt{\#10} -- \texttt{46223868627}).
 \end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth,height=0.38\textheight,keepaspectratio]{figures/cd-fail-run-6.png}
+  \caption{Minh chứng Pipeline phát hiện lỗi tự động trên \texttt{brewlite-assignment-2} (Run \#6)}
+  \label{fig:cd-fail-run-6}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth,height=0.38\textheight,keepaspectratio]{figures/cd-success-run-10.png}
+  \caption{Minh chứng Pipeline chạy thành công toàn trình không cảnh báo (Run \#10)}
+  \label{fig:cd-success-run-10}
+\end{figure}
 
 \newpage
 \section{Hiện thực Sprint 2, CD và Bàn giao sản phẩm (Task 5)}
@@ -394,8 +429,8 @@ Sprint 2 hoàn thành toàn bộ 9 hạng mục kỹ thuật (\texttt{33 / 33 SP
 \begin{itemize}
   \item \textbf{Giỏ hàng Client \& Voucher:} \texttt{CartDrawer} + \texttt{useCartStore} đồng bộ \texttt{localStorage}; kiểm tra và áp mã giảm giá qua \texttt{GET /vouchers/validate} (\texttt{BREWLITEFIRST}, \texttt{COFFEELOVER}).
   \item \textbf{Xác thực JWT:} \texttt{POST /auth/register}, \texttt{POST /auth/login}, \texttt{GET /auth/me} với mật khẩu băm \texttt{bcrypt} và \texttt{JwtAuthGuard} bảo vệ toàn bộ endpoint đơn hàng, thanh toán.
-  \item \textbf{Khởi tạo đơn \& Thanh toán Idempotent:} \texttt{POST /orders} tính giá hoàn toàn phía Server; \texttt{POST /payments} kiểm tra \texttt{Idempotency-Key}, trừ tồn kho qua Optimistic Locking (\texttt{Product.version}) trong \texttt{prisma.\$transaction}, cộng điểm Loyalty (\texttt{Math.floor(finalAmount / 10000)}) và hiển thị \texttt{OrderConfirmationModal} (\texttt{\#xxxxxx}).
-  \item \textbf{Máy trạng thái đơn hàng \& Lịch sử:} \texttt{order-state-machine.ts} kiểm soát nghiêm ngặt vòng đời \texttt{PENDING} $\rightarrow$ \texttt{PAID} $\rightarrow$ \texttt{PREPARING} $\rightarrow$ \texttt{READY} $\rightarrow$ \texttt{COMPLETED} (cùng nhánh \texttt{PAYMENT\_FAILED} thử lại và \texttt{CANCELLED} hoàn kho); \texttt{OrderHistoryModal} truy vấn \texttt{GET /orders/me}.
+  \item \textbf{Khởi tạo đơn \& Thanh toán Idempotent:} \texttt{POST /orders} tính giá hoàn toàn phía Server; \texttt{CheckoutModal} hỗ trợ cả \textbf{Ví/Thẻ mô phỏng (\texttt{POST /payments})} (kèm tùy chọn test \texttt{PAYMENT\_FAILED}) lẫn \textbf{PayOS VietQR thật (\texttt{POST /payments/payos})}. Backend kiểm tra \texttt{Idempotency-Key}, trừ tồn kho qua Optimistic Locking (\texttt{Product.version}) trong \texttt{prisma.\$transaction}, cộng điểm và ghi sổ \texttt{LoyaltyTransaction} (migration \texttt{0002\_add\_loyalty\_transactions}), hiển thị \texttt{OrderConfirmationModal} (\texttt{\#xxxxxx}).
+  \item \textbf{Máy trạng thái đơn hàng, Lịch sử \& Postman 17/17 APIs:} \texttt{order-state-machine.ts} kiểm soát nghiêm ngặt vòng đời \texttt{PENDING} $\rightarrow$ \texttt{PAID} $\rightarrow$ \texttt{PREPARING} $\rightarrow$ \texttt{READY} $\rightarrow$ \texttt{COMPLETED} (cùng nhánh \texttt{PAYMENT\_FAILED} thử lại và \texttt{CANCELLED} hoàn kho); \texttt{OrderHistoryModal} truy vấn \texttt{GET /orders/me}; cung cấp sẵn bộ Postman Collection đủ 17/17 REST API tại \texttt{apps/api/brewlite-postman.json}.
 \end{itemize}
 
 \begin{table}[h!]
@@ -414,17 +449,17 @@ Sprint 2 hoàn thành toàn bộ 9 hạng mục kỹ thuật (\texttt{33 / 33 SP
 \end{table}
 
 \subsection{Kiểm thử tự động toàn diện (3-Tier QA \& Chứng minh đồng thời)}
-Hệ thống xây dựng tháp kiểm thử tự động 3 tầng với tổng cộng \textbf{32 test suites / 143 test cases} đều đạt 100\%:
+Hệ thống xây dựng tháp kiểm thử tự động 3 tầng với tổng cộng \textbf{32 test suites / 144 test cases} đều đạt 100\%:
 \begin{itemize}
-  \item \textbf{Tầng 1 -- Backend Unit \& Concurrency Integration (17 suites / 89 tests):} Kiểm thử độc lập và mô phỏng giao dịch đồng thời, bao gồm 3 bài chứng minh trọng tâm của Assignment 1 Task 10: \textbf{(a)} ma trận chuyển trạng thái \texttt{assertTransition} (\texttt{order-state-machine.spec.ts}); \textbf{(b)} 5 request thanh toán đồng thời cùng \texttt{Idempotency-Key} chỉ trừ tiền và cộng điểm 1 lần; \textbf{(c)} 8 khách hàng cùng thanh toán món có \texttt{stock = 3} qua khóa lạc quan \texttt{version} cho đúng 3 đơn \texttt{PAID} và 5 đơn nhận HTTP \texttt{409 Conflict} (\texttt{concurrency-inventory.spec.ts}).
-  \item \textbf{Tầng 2 -- Backend Supertest HTTP E2E (1 suite / 1 full-flow test):} \texttt{backend/test/checkout-flow.e2e-spec.ts} kiểm thử toàn bộ HTTP pipeline qua \texttt{ValidationPipe}, \texttt{JwtAuthGuard}, \texttt{GET /health} (\texttt{200 OK} và \texttt{503} khi DB ngắt kết nối), \texttt{GET /products}, \texttt{POST /auth/register}, \texttt{GET /vouchers/validate}, \texttt{POST /orders}, \texttt{POST /payments} (thất bại $\rightarrow$ thử lại $\rightarrow$ idempotent replay), \texttt{GET /orders/me} và \texttt{PATCH /orders/:id/status}.
-  \item \textbf{Tầng 3 -- Frontend Component, Store \& Flow (14 suites / 53 tests):} Kiểm thử \texttt{useCartStore}, \texttt{ProductDetailModal}, \texttt{CartDrawer}, \texttt{AuthModal}, \texttt{CheckoutModal}, \texttt{OrderConfirmationModal}, \texttt{OrderHistoryModal} và luồng trang chủ \texttt{page.test.tsx}.
+  \item \textbf{Tầng 1 -- Backend Unit \& Concurrency Integration (17 suites / 89 tests):} Kiểm thử độc lập và mô phỏng giao dịch đồng thời, bao gồm 3 bài chứng minh trọng tâm: \textbf{(a)} ma trận chuyển trạng thái \texttt{assertTransition} (\texttt{order-state-machine.spec.ts}); \textbf{(b)} 5 request thanh toán đồng thời cùng \texttt{Idempotency-Key} chỉ trừ tiền và cộng điểm 1 lần; \textbf{(c)} 8 khách hàng cùng thanh toán món có \texttt{stock = 3} qua khóa lạc quan \texttt{version} cho đúng 3 đơn \texttt{PAID} và 5 đơn nhận HTTP \texttt{409 Conflict} (\texttt{concurrency-inventory.spec.ts}).
+  \item \textbf{Tầng 2 -- Backend Supertest HTTP E2E (1 suite / 1 full-flow test):} \texttt{tests/checkout-flow.e2e-spec.ts} kiểm thử toàn bộ HTTP pipeline qua \texttt{ValidationPipe}, \texttt{JwtAuthGuard}, \texttt{GET /health} (\texttt{200 OK} và \texttt{503} khi DB ngắt kết nối), \texttt{GET /products}, \texttt{POST /auth/register}, \texttt{GET /vouchers/validate}, \texttt{POST /orders}, \texttt{POST /payments} (thất bại $\rightarrow$ thử lại $\rightarrow$ idempotent replay), \texttt{GET /orders/me} và \texttt{PATCH /orders/:id/status}.
+  \item \textbf{Tầng 3 -- Frontend Component, Store \& Flow (14 suites / 54 tests):} Kiểm thử \texttt{useCartStore}, \texttt{ProductDetailModal}, \texttt{CartDrawer}, \texttt{AuthModal}, \texttt{CheckoutModal} (cả PayOS VietQR lẫn Ví/Thẻ mô phỏng \texttt{POST /payments}), \texttt{OrderConfirmationModal}, \texttt{OrderHistoryModal} và luồng trang chủ \texttt{page.test.tsx}.
 \end{itemize}
 
 \subsection{Continuous Delivery / Deployment, Container hóa và Bàn giao}
 \begin{itemize}
-  \item \textbf{Đóng gói Docker Multi-stage \& Compose 3 Services:} Xây dựng \texttt{backend/Dockerfile} (\texttt{node:20-alpine}, entrypoint \texttt{dist/src/main}) và \texttt{frontend/Dockerfile} (\texttt{DOCKER\_BUILD=true}, Next.js \texttt{standalone}); tệp \texttt{docker-compose.yml} khởi chạy đồng thời 3 dịch vụ (\texttt{postgres}, \texttt{backend} tự chạy \texttt{prisma migrate deploy} + \texttt{SEED\_IF\_EMPTY=true}, \texttt{frontend}) với healthcheck đầy đủ.
-  \item \textbf{Pipeline CD (\texttt{.github/workflows/cd.yml}):} Tự động chạy \texttt{quality-gate} $\rightarrow$ \texttt{docker-package-and-smoke} (dựng stack Docker Compose thật và gọi \texttt{GET /health} xác thực DB \texttt{up}) $\rightarrow$ đẩy image gắn tag SHA/SemVer lên GitHub Container Registry (\texttt{ghcr.io}) $\rightarrow$ kích hoạt \texttt{DEPLOY\_HOOK\_URL}, xác minh health endpoint sau deploy và hỗ trợ rollback nhanh theo hướng dẫn tại \texttt{docs/release-notes.md}.
+  \item \textbf{Đóng gói Docker Multi-stage \& Compose 3 Services:} Xây dựng \texttt{apps/api/Dockerfile} (\texttt{node:20-alpine}, entrypoint \texttt{dist/src/main.js}) và \texttt{apps/web/Dockerfile} (\texttt{DOCKER\_BUILD=true}, Next.js \texttt{standalone}); tệp \texttt{docker-compose.yml} và \texttt{docker-compose.prod.yml} khởi chạy đồng thời 3 dịch vụ (\texttt{postgres}, \texttt{backend} tự chạy \texttt{prisma migrate deploy} + \texttt{SEED\_IF\_EMPTY=true}, \texttt{frontend}) với healthcheck đầy đủ.
+  \item \textbf{Pipeline CD (\texttt{.github/workflows/cd.yml}):} Tự động chạy \texttt{quality-gate} $\rightarrow$ \texttt{docker-package-and-smoke} (dựng stack Docker Compose thật và gọi \texttt{GET /health} xác thực DB \texttt{up}) $\rightarrow$ đẩy image gắn tag SHA/SemVer lên GitHub Container Registry (\texttt{ghcr.io/nphat-code/brewlite-assignment-2/backend}, \texttt{/frontend}) $\rightarrow$ triển khai SSH tự động lên AWS EC2, xác minh health endpoint sau deploy, tự động phát hành GitHub Release \texttt{v1.0.0} (\url{https://github.com/nphat-code/brewlite-assignment-2/releases/tag/v1.0.0}) và hỗ trợ rollback nhanh theo \texttt{docs/release-notes.md}.
   \item \textbf{Continuous Delivery \& Bàn giao Production thực tế:} 
     \begin{itemize}
       \item Máy chủ đám mây \textbf{AWS EC2 Ubuntu (Elastic IP 3.26.221.207)} vận hành cụm Docker Compose 3 services kết hợp Nginx Reverse Proxy và chứng chỉ bảo mật SSL (Let's Encrypt) cấp phát tự động.
@@ -456,29 +491,29 @@ Bảng ma trận truy vết thể hiện tính liên kết 100\% từ Yêu cầu
 \hline
 \textbf{Mã FR} & \textbf{Tên chức năng} & \textbf{Use Case} & \textbf{Thiết kế / Sơ đồ} & \textbf{Code / API Endpoint} & \textbf{Mã Test} \\
 \hline
-\textbf{FR-01} & Duyệt thực đơn & UC01 & Activity-Flow, Class-Domain & \texttt{GET /products}, \texttt{categories} & API-T01, UI-T01 \\
+\textbf{FR-01} & Duyệt thực đơn & UC01 & Activity, Sequence-Menu, Class & \texttt{GET /products}, \texttt{categories} & API-T01, UI-T01 \\
 \hline
-\textbf{FR-02} & Tùy biến món & UC03 & Activity-Flow, Class-Domain & \texttt{GET /products/:id}, \texttt{toppings} & UI-T02 \\
+\textbf{FR-02} & Tùy biến món & UC03 & Activity, Sequence-Menu, Class & \texttt{GET /products/:id}, \texttt{toppings} & UI-T02 \\
 \hline
-\textbf{FR-03} & Quản lý giỏ hàng & UC04 & Activity-Flow, Class-Domain & \texttt{useCartStore.ts}, \texttt{CartDrawer} & UNIT-CART01 \\
+\textbf{FR-03} & Quản lý giỏ hàng & UC04 & Activity, Sequence-Menu, Class & \texttt{useCartStore.ts}, \texttt{CartDrawer} & UNIT-CART01 \\
 \hline
-\textbf{FR-04} & Xác thực JWT & UC05 & Sequence-Checkout & \texttt{POST /auth/register}, \texttt{login} & API-AUTH01 \\
+\textbf{FR-04} & Xác thực JWT & UC05 & Sequence-Auth, Sequence-Checkout & \texttt{POST /auth/register}, \texttt{login}, \texttt{me} & API-AUTH01 \\
 \hline
 \textbf{FR-05} & Khởi tạo đơn hàng & UC06 & Sequence-Checkout & \texttt{POST /orders} (\texttt{OrdersService}) & INT-ORD01 \\
 \hline
-\textbf{FR-06} & Thanh toán Idempotent & UC07 & Sequence-Checkout & \texttt{POST /payments} (\texttt{PaymentsService}) & INT-PAY01 \\
+\textbf{FR-06} & Thanh toán Idempotent & UC07 & Sequence-Checkout & \texttt{POST /payments}, \texttt{/payos} & INT-PAY01 \\
 \hline
-\textbf{FR-07} & Máy trạng thái đơn & UC11 & Sequence-Checkout & \texttt{order-state-machine.ts}, \texttt{PATCH} & UNIT-STATE01 \\
+\textbf{FR-07} & Máy trạng thái đơn & UC11 & Sequence-Tracking, Checkout & \texttt{order-state-machine.ts}, \texttt{PATCH} & UNIT-STATE01 \\
 \hline
-\textbf{FR-08} & Kiểm soát tồn kho & UC14 & Sequence-Checkout & \texttt{PaymentsService} (\texttt{version} lock) & UNIT-CONCUR01 \\
+\textbf{FR-08} & Kiểm soát tồn kho & UC14 & Sequence-Checkout, Tracking & \texttt{PaymentsService} (\texttt{version} lock) & UNIT-CONCUR01 \\
 \hline
-\textbf{FR-09} & Tích điểm Loyalty & UC08 & Sequence-Checkout & \texttt{PaymentsService} (\texttt{loyaltyPoints}) & UNIT-LOYAL01 \\
+\textbf{FR-09} & Tích điểm Loyalty & UC08 & Sequence-Checkout, Class & \texttt{PaymentsService}, \texttt{LoyaltyTransaction} & UNIT-LOYAL01 \\
 \hline
-\textbf{FR-10} & Xem lịch sử đơn & UC09 & Activity-Flow & \texttt{GET /orders/me}, \texttt{OrderHistory} & E2E-FLOW01 \\
+\textbf{FR-10} & Xem lịch sử đơn & UC09 & Activity, Sequence-Tracking & \texttt{GET /orders/me}, \texttt{OrderHistory} & E2E-FLOW01 \\
 \hline
-\textbf{FR-11} & Áp dụng Voucher & UC06.1 & Class-Domain & \texttt{GET /vouchers/validate} & INT-VOUCH01 \\
+\textbf{FR-11} & Áp dụng Voucher & UC06.1 & Sequence-Checkout, Class & \texttt{GET /vouchers/validate} & INT-VOUCH01 \\
 \hline
-\textbf{FR-12} & Điều phối Barista & UC10, UC11 & Activity-Flow & \texttt{PATCH /orders/:id/status} & UNIT-STATE01 \\
+\textbf{FR-12} & Điều phối Barista & UC10, UC11 & Activity, Sequence-Tracking & \texttt{PATCH /orders/:id/status} & UNIT-STATE01 \\
 \hline
 \end{tabularx}
 \caption{Ma trận truy vết yêu cầu hệ thống BrewLite (Mục 8 Đề bài gốc \& \texttt{docs/traceability-matrix.md})}
