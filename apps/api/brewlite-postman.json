@@ -1,0 +1,240 @@
+{
+  "info": {
+    "name": "BrewLite Assignment 2 API",
+    "description": "Full end-to-end API collection for BrewLite (Health, Menu, Auth JWT, Voucher, Order, Idempotent Payment, History, State Machine).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://nphat-brewlite.duckdns.org/api"
+    },
+    {
+      "key": "healthUrl",
+      "value": "https://nphat-brewlite.duckdns.org/health"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "productId",
+      "value": ""
+    },
+    {
+      "key": "orderId",
+      "value": ""
+    },
+    {
+      "key": "idempotencyKey",
+      "value": "postman-demo-001"
+    }
+  ],
+  "item": [
+    {
+      "name": "01. Health Check (GET /health)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{healthUrl}}"
+      }
+    },
+    {
+      "name": "02. Get Menu Products (GET /products)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const data = pm.response.json();",
+              "if (Array.isArray(data) && data.length > 0 && data[0].id) {",
+              "  pm.collectionVariables.set('productId', data[0].id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/products"
+      }
+    },
+    {
+      "name": "03. Login Customer (POST /auth/login)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const data = pm.response.json();",
+              "if (data && data.accessToken) {",
+              "  pm.collectionVariables.set('accessToken', data.accessToken);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"customer@brewlite.vn\",\n  \"password\": \"BrewLite@2026\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "04. Get Current Profile (GET /auth/me)",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/auth/me"
+      }
+    },
+    {
+      "name": "05. Validate Voucher (GET /vouchers/validate)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/vouchers/validate?code=BREWLITEFIRST&orderAmount=50000"
+      }
+    },
+    {
+      "name": "06. Create Order (POST /orders)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const data = pm.response.json();",
+              "if (data && data.id) {",
+              "  pm.collectionVariables.set('orderId', data.id);",
+              "  pm.collectionVariables.set('idempotencyKey', 'pm-' + Date.now());",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"sizeCode\": \"M\",\n      \"quantity\": 2\n    }\n  ],\n  \"voucherCode\": \"BREWLITEFIRST\",\n  \"paymentMethod\": \"WALLET\",\n  \"note\": \"Ít đá, test qua Postman\"\n}"
+        },
+        "url": "{{baseUrl}}/orders"
+      }
+    },
+    {
+      "name": "07. Pay Order Idempotent (POST /payments)",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"orderId\": \"{{orderId}}\",\n  \"method\": \"WALLET\",\n  \"simulateFailure\": false\n}"
+        },
+        "url": "{{baseUrl}}/payments"
+      }
+    },
+    {
+      "name": "08. My Order History (GET /orders/me)",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/orders/me"
+      }
+    },
+    {
+      "name": "09. Cancel Order (PATCH /orders/:id/status)",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"CANCELLED\"\n}"
+        },
+        "url": "{{baseUrl}}/orders/{{orderId}}/status"
+      }
+    }
+  ]
+}
