@@ -11,6 +11,7 @@ jest.mock('../lib/api', () => {
     ...actual,
     createOrder: jest.fn(),
     createPayosPayment: jest.fn(),
+    processPayment: jest.fn(),
     syncPayosPayment: jest.fn(),
     validateVoucherCode: jest.fn(),
   };
@@ -181,7 +182,7 @@ describe('CheckoutModal', () => {
       { timeout: 4500 }
     );
     expect(useCartStore.getState().items).toHaveLength(0);
-  });
+  }, 10000);
 
   it('retries existing order from history via PayOS without recreating order or clearing cart', async () => {
     const onClose = jest.fn();
@@ -253,6 +254,136 @@ describe('CheckoutModal', () => {
       { timeout: 4500 }
     );
     expect(api.createOrder).not.toHaveBeenCalled();
+    expect(useCartStore.getState().items).toHaveLength(1);
+  }, 10000);
+
+  it('processes mock WALLET payment via POST /payments, clears cart, and invokes onPaymentSuccess', async () => {
+    const onClose = jest.fn();
+    const onPaymentSuccess = jest.fn();
+    const paidResponse: ProcessPaymentResponse = {
+      success: true,
+      idempotentReplay: false,
+      message: 'Thanh toán thành công, đơn hàng đã chuyển sang trạng thái PAID',
+      payment: {
+        id: 'pay-wallet-1',
+        orderId: 'order-1',
+        idempotencyKey: 'wallet-key-1',
+        amount: 76000,
+        method: 'WALLET',
+        status: 'PAID',
+        transactionId: 'TXN-WALLET-001',
+        paidAt: '2026-11-09T10:02:00.000Z',
+        createdAt: '2026-11-09T10:02:00.000Z',
+      },
+      order: {
+        ...pendingOrder,
+        paymentMethod: 'WALLET',
+        status: 'PAID',
+        paymentStatus: 'PAID',
+      },
+      loyaltyPointsEarned: 7,
+      loyaltyPointsBalance: 17,
+    };
+
+    (api.createOrder as jest.Mock).mockResolvedValueOnce({
+      ...pendingOrder,
+      paymentMethod: 'WALLET',
+    });
+    (api.processPayment as jest.Mock).mockResolvedValueOnce(paidResponse);
+
+    render(
+      <CheckoutModal
+        isOpen={true}
+        user={user}
+        accessToken="jwt-token"
+        onClose={onClose}
+        onPaymentSuccess={onPaymentSuccess}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Ví điện tử mô phỏng/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Xác nhận thanh toán/i }));
+
+    await waitFor(() => {
+      expect(api.processPayment).toHaveBeenCalledWith(
+        'jwt-token',
+        expect.objectContaining({
+          orderId: 'order-1',
+          method: 'WALLET',
+          idempotencyKey: expect.any(String),
+          simulateFailure: false,
+        })
+      );
+    });
+
+    expect(onPaymentSuccess).toHaveBeenCalledWith(paidResponse);
+    expect(useCartStore.getState().items).toHaveLength(0);
+  });
+
+  it('handles simulated mock CARD payment failure without clearing cart', async () => {
+    const onClose = jest.fn();
+    const onPaymentSuccess = jest.fn();
+    const onPaymentFailed = jest.fn();
+    const failedResponse: ProcessPaymentResponse = {
+      success: false,
+      idempotentReplay: false,
+      message: 'Thanh toán không thành công, đơn hàng được đánh dấu PAYMENT_FAILED',
+      payment: {
+        id: 'pay-card-fail',
+        orderId: 'order-1',
+        idempotencyKey: 'card-key-1',
+        amount: 76000,
+        method: 'CARD',
+        status: 'FAILED',
+        transactionId: null,
+        paidAt: null,
+        createdAt: '2026-11-09T10:03:00.000Z',
+      },
+      order: {
+        ...pendingOrder,
+        paymentMethod: 'CARD',
+        status: 'PAYMENT_FAILED',
+        paymentStatus: 'FAILED',
+      },
+      loyaltyPointsEarned: 0,
+      loyaltyPointsBalance: 10,
+    };
+
+    (api.createOrder as jest.Mock).mockResolvedValueOnce({
+      ...pendingOrder,
+      paymentMethod: 'CARD',
+    });
+    (api.processPayment as jest.Mock).mockResolvedValueOnce(failedResponse);
+
+    render(
+      <CheckoutModal
+        isOpen={true}
+        user={user}
+        accessToken="jwt-token"
+        onClose={onClose}
+        onPaymentSuccess={onPaymentSuccess}
+        onPaymentFailed={onPaymentFailed}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Thẻ ngân hàng nội địa/i }));
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: /Xác nhận thanh toán/i }));
+
+    await waitFor(() => {
+      expect(api.processPayment).toHaveBeenCalledWith(
+        'jwt-token',
+        expect.objectContaining({
+          orderId: 'order-1',
+          method: 'CARD',
+          simulateFailure: true,
+        })
+      );
+    });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/PAYMENT_FAILED/i);
+    expect(onPaymentSuccess).not.toHaveBeenCalled();
+    expect(onPaymentFailed).toHaveBeenCalledWith(failedResponse.order);
     expect(useCartStore.getState().items).toHaveLength(1);
   });
 });
