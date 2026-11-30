@@ -25,74 +25,11 @@ $$\text{Customer} \longrightarrow \text{Next.js UI} \longrightarrow \text{NestJS
 
 ---
 
-## 2. NỘI DUNG SƠ ĐỒ MERMAID (THEO CHUẨN ĐẶC TẢ)
+## 2. NỘI DUNG SƠ ĐỒ MERMAID (ĐỒNG BỘ 100% VỚI MÃ NGUỒN `apps/api/src`)
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant Customer
-    participant UI as Next.js UI
-    participant API as NestJS API
-    participant DB as Database (PostgreSQL)
-    participant Payment as Payment Service
+![Sequence Checkout and Payment](sequence-checkout.png)
 
-    Customer->>UI: Click Tiến hành đặt hàng từ Giỏ
-    alt Chưa có JWT (Chưa đăng nhập)
-        UI-->>Customer: Hiển thị Modal Đăng nhập / Đăng ký
-        Customer->>UI: Nhập email, password & Click Đăng nhập
-        UI->>+API: POST /auth/login (email, password)
-        API->>+DB: SELECT * FROM User WHERE email = ?
-        DB-->>-API: Thông tin User & mật khẩu băm (bcrypt)
-        API->>API: Thẩm định mật khẩu Bcrypt & Ký accessToken JWT
-        API-->>-UI: 200 OK (accessToken, userProfile)
-        UI->>UI: Lưu accessToken vào LocalStorage & Giữ giỏ hàng
-    end
-    UI-->>Customer: Hiển thị Form Checkout (Họ tên, SĐT, Tóm tắt món, Tổng tiền)
-
-    Customer->>UI: Chọn phương thức Ví/Thẻ & Click Xác nhận thanh toán
-    UI->>API: POST /orders (Items, Size, Topping, Bearer JWT)
-    API->>API: JwtAuthGuard: Xác thực JWT & giải mã userId
-    API->>API: Validate DTO & Tự động tính lại tổng tiền từ CSDL
-
-    API->>+DB: BEGIN Transaction: Query stock & version
-    DB-->>-API: Danh sách sản phẩm (stock, version)
-
-    alt Hết hàng hoặc Xung đột version (stock < qty OR version mismatch)
-        API->>+DB: ROLLBACK Transaction
-        DB-->>-API: Transaction aborted
-        API-->>UI: 409 Conflict (Món đã hết hàng hoặc thay đổi giá)
-        UI-->>Customer: Cảnh báo hết hàng & Giữ nguyên giỏ hàng
-    else Đủ tồn kho & Hợp lệ
-        API->>+DB: INSERT INTO Order (PENDING) & OrderItem, UPDATE stock & version+1
-        API->>DB: COMMIT Transaction
-        DB-->>-API: Order created (orderId)
-        API-->>UI: 201 Created (orderId, totalAmount)
-
-        UI->>UI: Sinh UUID Idempotency-Key
-        UI->>API: POST /payments (orderId, method, Idempotency-Key, Bearer JWT)
-        API->>+DB: SELECT * FROM Payment WHERE idempotencyKey = ?
-        DB-->>-API: Tra cứu khóa Idempotent
-
-        alt Khóa Idempotent đã tồn tại (Duplicate request)
-            API-->>UI: 200 OK (Trả về kết quả thanh toán đã lưu trong cache/DB)
-        else Khóa mới - Thanh toán thất bại (Thiếu số dư / Sai OTP / Khách hủy)
-            API->>Payment: Chuyển tiếp yêu cầu trừ tiền (orderId, amount, method)
-            Payment-->>API: 400 Failed (errorCode: PAYMENT_DECLINED)
-            API->>+DB: UPDATE Order SET status = PAYMENT_FAILED WHERE id = orderId
-            DB-->>-API: OK
-            API-->>UI: 400 Bad Request (Thanh toán thất bại)
-            UI-->>Customer: Cảnh báo lỗi thanh toán & Giữ nguyên giỏ hàng để thử lại
-        else Khóa mới - Thanh toán thành công (Happy path)
-            API->>Payment: Chuyển tiếp yêu cầu trừ tiền (orderId, amount, method)
-            Payment-->>API: 200 OK (transactionId, status: SUCCESS)
-            API->>+DB: Transaction: UPDATE Order PAID, INSERT Payment, ADD Loyalty
-            DB-->>-API: Transaction hoàn tất
-            API-->>UI: 200 OK (orderId, status: PAID, pointsEarned)
-            UI->>UI: Xóa sạch giỏ hàng (Zustand Store & LocalStorage)
-            UI-->>Customer: Màn hình thành công: Mã lấy nước (orderId), Hẹn 5-7 phút
-        end
-    end
-```
+*(Mã nguồn đầy đủ tại [`sequence-checkout.mmd`](sequence-checkout.mmd), đồng bộ trực tiếp với `OrdersService.createOrder`, `PaymentsService.processPayment`, `PaymentsService.finalizePayosPayment` và `CheckoutModal.tsx`.)*
 
 ---
 

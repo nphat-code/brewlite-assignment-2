@@ -1,72 +1,78 @@
-%%{init: {'themeCSS': '.actor-line { stroke-dasharray: 8 6 !important; }'}}%%
+%%{init: {'theme': 'default', 'themeVariables': {'background': '#ffffff'}, 'themeCSS': 'svg { background-color: #ffffff !important; } .actor-line { stroke-dasharray: 8 6 !important; }'}}%%
 sequenceDiagram
     autonumber
     participant Customer
     participant UI as Next.js UI
     participant API as NestJS API
     participant DB as Database (PostgreSQL)
-    participant Payment as Payment Service
+    participant Payment as Payment Service (Mock / PayOS)
 
     Customer->>+UI: Click Tiến hành đặt hàng từ Giỏ
     alt Chưa có JWT (Chưa đăng nhập)
-        UI-->>Customer: Hiển thị Modal Đăng nhập / Đăng ký
+        UI-->>Customer: Hiển thị Modal Đăng nhập / Đăng ký (AuthModal)
         Customer->>UI: Nhập email, password & Click Đăng nhập
         UI->>+API: POST /auth/login (email, password)
-        API->>+DB: SELECT * FROM User WHERE email = ?
+        API->>+DB: SELECT * FROM users WHERE email = ?
         DB-->>-API: Thông tin User & mật khẩu băm (bcrypt)
-        API->>API: Thẩm định mật khẩu Bcrypt & Ký accessToken JWT
-        API-->>-UI: 200 OK (accessToken, userProfile)
-        UI->>UI: Lưu accessToken vào LocalStorage & Giữ giỏ hàng
+        API->>API: bcrypt.compare & Ký accessToken JWT
+        API-->>-UI: 200 OK (accessToken, safeUser)
+        UI->>UI: Lưu accessToken vào useAuthStore & Giữ giỏ hàng
     end
-    UI-->>-Customer: Hiển thị Form Checkout (Họ tên, SĐT, Tóm tắt món, Tổng tiền)
+    UI-->>-Customer: Hiển thị CheckoutModal (Họ tên, SĐT, Voucher, Tổng tiền)
 
-    Customer->>+UI: Chọn phương thức Ví/Thẻ & Click Xác nhận thanh toán
-    UI->>+API: POST /orders (Items, Size, Topping, Bearer JWT)
-    API->>API: JwtAuthGuard: Xác thực JWT & giải mã userId
-    API->>API: Validate DTO & Tự động tính lại tổng tiền từ CSDL
+    Customer->>+UI: Nhấn Xác nhận thanh toán
+    UI->>+API: POST /orders (items, voucherCode, Bearer JWT)
+    API->>API: JwtAuthGuard (giải mã userId) & ValidationPipe
+    API->>+DB: SELECT products (kèm sizes) & toppings WHERE id IN (...)
+    DB-->>-API: Danh sách sản phẩm (basePrice, stock) & toppings
 
-    API->>+DB: BEGIN Transaction: Query stock & version
-    DB-->>-API: Danh sách sản phẩm (stock, version)
-
-    alt Hết hàng hoặc Xung đột version (stock < qty OR version mismatch)
-        API->>+DB: ROLLBACK Transaction
-        DB-->>-API: Transaction aborted
-        API-->>-UI: 409 Conflict (Món đã hết hàng hoặc thay đổi giá)
-        UI-->>-Customer: Cảnh báo hết hàng & Giữ nguyên giỏ hàng
+    alt Hết hàng hoặc sản phẩm tạm ngưng (stock < qty)
+        API-->>UI: 409 Conflict / 400 Bad Request
+        UI-->>Customer: Cảnh báo hết hàng & Giữ nguyên giỏ hàng
     else Đủ tồn kho & Hợp lệ
-        activate UI
-        activate API
-        API->>+DB: INSERT INTO Order (PENDING) & OrderItem, UPDATE stock & version+1
-        API->>DB: COMMIT Transaction
-        DB-->>-API: Order created (orderId)
-        API-->>-UI: 201 Created (orderId, totalAmount)
+        opt Có mã Voucher (voucherCode)
+            API->>+DB: SELECT * FROM vouchers WHERE code = ?
+            DB-->>-API: Thông tin Voucher & tính discountAmount
+        end
+        API->>API: Server-side Calculation (totalAmount, discountAmount, finalAmount)
+        API->>+DB: INSERT INTO orders (status = PENDING) & order_items
+        DB-->>-API: Order created (orderId, orderNumber #xxxxxx)
+        API-->>-UI: 201 Created (orderId, orderNumber, finalAmount)
 
-        UI->>UI: Sinh UUID Idempotency-Key
-        UI->>+API: POST /payments (orderId, method, Idempotency-Key, Bearer JWT)
-        API->>+DB: SELECT * FROM Payment WHERE idempotencyKey = ?
+        UI->>UI: Sinh UUIDv4 Idempotency-Key
+        UI->>+API: POST /payments (hoặc /payments/payos + sync, Idempotency-Key, Bearer JWT)
+        API->>+DB: SELECT * FROM payments WHERE idempotencyKey = ?
         DB-->>-API: Tra cứu khóa Idempotent
 
         alt Khóa Idempotent đã tồn tại (Duplicate request)
-            API-->>-UI: 200 OK (Trả về kết quả thanh toán đã lưu trong cache/DB)
-            UI-->>-Customer: Màn hình kết quả đơn hàng đã xử lý
-        else Khóa mới - Thanh toán thất bại (Thiếu số dư / Sai OTP / Khách hủy)
-            activate UI
-            activate API
-            API->>+Payment: Chuyển tiếp yêu cầu trừ tiền (orderId, amount, method)
-            Payment-->>-API: 400 Failed (errorCode: PAYMENT_DECLINED)
-            API->>+DB: UPDATE Order SET status = PAYMENT_FAILED WHERE id = orderId
-            DB-->>-API: OK
-            API-->>-UI: 400 Bad Request (Thanh toán thất bại)
-            UI-->>-Customer: Cảnh báo lỗi thanh toán & Giữ nguyên giỏ hàng để thử lại
+            API-->>UI: 200 OK (idempotentReplay = true, trả kết quả đã lưu)
+            UI-->>Customer: Hiển thị kết quả giao dịch đã xử lý
+        else Khóa mới - Thanh toán thất bại (PAYMENT_FAILED)
+            API->>+Payment: Yêu cầu thanh toán (orderId, finalAmount, method)
+            Payment-->>-API: FAILED (PAYMENT_DECLINED / simulateFailure)
+            API->>API: assertTransition(PENDING -> PAYMENT_FAILED)
+            API->>+DB: $transaction: UPDATE orders (PAYMENT_FAILED) & INSERT payments (FAILED)
+            DB-->>-API: Transaction committed (không trừ kho)
+            API-->>UI: 201/200 { success: false, status: PAYMENT_FAILED }
+            UI-->>Customer: Cảnh báo lỗi thanh toán & Giữ nguyên giỏ hàng để thử lại
         else Khóa mới - Thanh toán thành công (Happy path)
-            activate UI
-            activate API
-            API->>+Payment: Chuyển tiếp yêu cầu trừ tiền (orderId, amount, method)
-            Payment-->>-API: 200 OK (transactionId, status: SUCCESS)
-            API->>+DB: Transaction: UPDATE Order PAID, INSERT Payment, ADD Loyalty
-            DB-->>-API: Transaction hoàn tất
-            API-->>-UI: 200 OK (orderId, status: PAID, pointsEarned)
-            UI->>UI: Xóa sạch giỏ hàng (Zustand Store & LocalStorage)
-            UI-->>-Customer: Màn hình thành công: Mã lấy nước (orderId), Hẹn 5-7 phút
+            API->>+Payment: Yêu cầu thanh toán (Mock / PayOS VietQR Webhook & Sync)
+            Payment-->>-API: SUCCESS (transactionId)
+            API->>+DB: BEGIN $transaction: assertTransition(PENDING -> PAID)
+            API->>DB: Optimistic Lock: UPDATE products SET stock = stock - qty, version = version + 1 WHERE id = ? AND version = ? AND stock >= qty
+            alt Xung đột version hoặc hết hàng đồng thời (count === 0)
+                API->>DB: ROLLBACK Transaction
+                DB-->>API: Transaction aborted
+                API-->>UI: 409 Conflict (Xung đột tồn kho đồng thời)
+                UI-->>Customer: Cảnh báo xung đột tồn kho & Giữ nguyên giỏ hàng
+            else Trừ kho thành công
+                API->>DB: UPDATE orders (PAID), INSERT payments (PAID)
+                API->>DB: UPDATE users (loyaltyPoints + earned) & INSERT loyalty_transactions (EARN)
+                API->>DB: COMMIT Transaction
+                DB-->>-API: Transaction hoàn tất
+                API-->>-UI: 200 OK { success: true, order, payment, loyaltyPointsEarned }
+                UI->>UI: Xóa sạch giỏ hàng (useCartStore.clearCart)
+                UI-->>-Customer: OrderConfirmationModal: Mã lấy nước (#xxxxxx), Điểm thưởng, Hẹn 5-7 phút
+            end
         end
     end
