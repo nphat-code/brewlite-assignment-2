@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "BrewLite Assignment 2 API",
-    "description": "Full end-to-end API collection for BrewLite (Health, Menu, Auth JWT, Voucher, Order, Idempotent Payment, History, State Machine).",
+    "name": "BrewLite Assignment 2 API (Full 17 Endpoints)",
+    "description": "Complete Postman Collection covering all 17 REST API endpoints of BrewLite organized by NestJS modules.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -15,6 +15,10 @@
     },
     {
       "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "baristaToken",
       "value": ""
     },
     {
@@ -32,209 +36,467 @@
   ],
   "item": [
     {
-      "name": "01. Health Check (GET /health)",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": "{{healthUrl}}"
-      }
-    },
-    {
-      "name": "02. Get Menu Products (GET /products)",
-      "event": [
+      "name": "1. Health",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "const data = pm.response.json();",
-              "if (Array.isArray(data) && data.length > 0 && data[0].id) {",
-              "  pm.collectionVariables.set('productId', data[0].id);",
-              "}"
-            ]
+          "name": "GET /health - Server & DB Ping",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{healthUrl}}"
           }
         }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": "{{baseUrl}}/products"
-      }
+      ]
     },
     {
-      "name": "03. Login Customer (POST /auth/login)",
-      "event": [
+      "name": "2. Products",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "const data = pm.response.json();",
-              "if (data && data.accessToken) {",
-              "  pm.collectionVariables.set('accessToken', data.accessToken);",
-              "}"
-            ]
+          "name": "GET /products - List Menu Products",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (Array.isArray(data) && data.length > 0 && data[0].id) {",
+                  "  pm.collectionVariables.set('productId', data[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/products"
+          }
+        },
+        {
+          "name": "GET /products/categories - List Categories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/products/categories"
+          }
+        },
+        {
+          "name": "GET /products/toppings - List Toppings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/products/toppings"
+          }
+        },
+        {
+          "name": "GET /products/:id - Product Detail",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/products/{{productId}}"
           }
         }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"email\": \"customer@brewlite.vn\",\n  \"password\": \"BrewLite@2026\"\n}"
-        },
-        "url": "{{baseUrl}}/auth/login"
-      }
+      ]
     },
     {
-      "name": "04. Get Current Profile (GET /auth/me)",
-      "request": {
-        "auth": {
-          "type": "bearer",
-          "bearer": [
-            {
-              "key": "token",
-              "value": "{{accessToken}}",
-              "type": "string"
-            }
-          ]
-        },
-        "method": "GET",
-        "header": [],
-        "url": "{{baseUrl}}/auth/me"
-      }
-    },
-    {
-      "name": "05. Validate Voucher (GET /vouchers/validate)",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": "{{baseUrl}}/vouchers/validate?code=BREWLITEFIRST&orderAmount=50000"
-      }
-    },
-    {
-      "name": "06. Create Order (POST /orders)",
-      "event": [
+      "name": "3. Vouchers",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "const data = pm.response.json();",
-              "if (data && data.id) {",
-              "  pm.collectionVariables.set('orderId', data.id);",
-              "  pm.collectionVariables.set('idempotencyKey', 'pm-' + Date.now());",
-              "}"
-            ]
+          "name": "GET /vouchers/validate - Validate Voucher Code",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/vouchers/validate?code=BREWLITEFIRST&orderAmount=50000"
           }
         }
-      ],
-      "request": {
-        "auth": {
-          "type": "bearer",
-          "bearer": [
-            {
-              "key": "token",
-              "value": "{{accessToken}}",
-              "type": "string"
-            }
-          ]
-        },
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"sizeCode\": \"M\",\n      \"quantity\": 2\n    }\n  ],\n  \"voucherCode\": \"BREWLITEFIRST\",\n  \"paymentMethod\": \"WALLET\",\n  \"note\": \"Ít đá, test qua Postman\"\n}"
-        },
-        "url": "{{baseUrl}}/orders"
-      }
+      ]
     },
     {
-      "name": "07. Pay Order Idempotent (POST /payments)",
-      "request": {
-        "auth": {
-          "type": "bearer",
-          "bearer": [
+      "name": "4. Auth",
+      "item": [
+        {
+          "name": "POST /auth/register - Register New Customer",
+          "event": [
             {
-              "key": "token",
-              "value": "{{accessToken}}",
-              "type": "string"
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data && data.accessToken) {",
+                  "  pm.collectionVariables.set('accessToken', data.accessToken);",
+                  "}"
+                ]
+              }
             }
-          ]
-        },
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          },
-          {
-            "key": "Idempotency-Key",
-            "value": "{{idempotencyKey}}"
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"newuser{{$timestamp}}@brewlite.vn\",\n  \"password\": \"BrewLite@2026\",\n  \"fullName\": \"Nguyễn Văn Test\",\n  \"phone\": \"0909123456\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register"
           }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"orderId\": \"{{orderId}}\",\n  \"method\": \"WALLET\",\n  \"simulateFailure\": false\n}"
         },
-        "url": "{{baseUrl}}/payments"
-      }
+        {
+          "name": "POST /auth/login - Login Customer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data && data.accessToken) {",
+                  "  pm.collectionVariables.set('accessToken', data.accessToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"customer@brewlite.vn\",\n  \"password\": \"BrewLite@2026\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "POST /auth/login - Login Barista (STAFF)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data && data.accessToken) {",
+                  "  pm.collectionVariables.set('baristaToken', data.accessToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"barista@brewlite.vn\",\n  \"password\": \"BrewLite@2026\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "GET /auth/me - Current User Profile",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        }
+      ]
     },
     {
-      "name": "08. My Order History (GET /orders/me)",
-      "request": {
-        "auth": {
-          "type": "bearer",
-          "bearer": [
+      "name": "5. Orders",
+      "item": [
+        {
+          "name": "POST /orders - Create Order (PENDING)",
+          "event": [
             {
-              "key": "token",
-              "value": "{{accessToken}}",
-              "type": "string"
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data && data.id) {",
+                  "  pm.collectionVariables.set('orderId', data.id);",
+                  "  pm.collectionVariables.set('idempotencyKey', 'pm-' + Date.now());",
+                  "}"
+                ]
+              }
             }
-          ]
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"sizeCode\": \"M\",\n      \"quantity\": 2\n    }\n  ],\n  \"voucherCode\": \"BREWLITEFIRST\",\n  \"paymentMethod\": \"WALLET\",\n  \"note\": \"Ít đá, test qua Postman\"\n}"
+            },
+            "url": "{{baseUrl}}/orders"
+          }
         },
-        "method": "GET",
-        "header": [],
-        "url": "{{baseUrl}}/orders/me"
-      }
+        {
+          "name": "GET /orders/me - My Order History",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/orders/me"
+          }
+        },
+        {
+          "name": "GET /orders/:id - Order Detail",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/orders/{{orderId}}"
+          }
+        },
+        {
+          "name": "PATCH /orders/:id/status - Barista PREPARING",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{baristaToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"PREPARING\"\n}"
+            },
+            "url": "{{baseUrl}}/orders/{{orderId}}/status"
+          }
+        },
+        {
+          "name": "PATCH /orders/:id/status - Customer CANCELLED (Refund Stock)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CANCELLED\"\n}"
+            },
+            "url": "{{baseUrl}}/orders/{{orderId}}/status"
+          }
+        }
+      ]
     },
     {
-      "name": "09. Cancel Order (PATCH /orders/:id/status)",
-      "request": {
-        "auth": {
-          "type": "bearer",
-          "bearer": [
-            {
-              "key": "token",
-              "value": "{{accessToken}}",
-              "type": "string"
-            }
-          ]
-        },
-        "method": "PATCH",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
+      "name": "6. Payments",
+      "item": [
+        {
+          "name": "POST /payments - Mock Payment Success & Replay",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"{{orderId}}\",\n  \"method\": \"WALLET\",\n  \"simulateFailure\": false\n}"
+            },
+            "url": "{{baseUrl}}/payments"
           }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"status\": \"CANCELLED\"\n}"
         },
-        "url": "{{baseUrl}}/orders/{{orderId}}/status"
-      }
+        {
+          "name": "POST /payments - Mock Payment Failure (PAYMENT_FAILED)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "pm-fail-{{$timestamp}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"{{orderId}}\",\n  \"method\": \"CARD\",\n  \"simulateFailure\": true\n}"
+            },
+            "url": "{{baseUrl}}/payments"
+          }
+        },
+        {
+          "name": "POST /payments/payos - Create PayOS VietQR",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "payos-{{$timestamp}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"{{orderId}}\",\n  \"method\": \"PAYOS_VIETQR\"\n}"
+            },
+            "url": "{{baseUrl}}/payments/payos"
+          }
+        },
+        {
+          "name": "GET /payments/payos/sync/:orderId - Sync PayOS Status",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/payments/payos/sync/{{orderId}}"
+          }
+        },
+        {
+          "name": "POST /payments/payos-webhook - PayOS Webhook Ping",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"00\",\n  \"desc\": \"success\",\n  \"success\": true,\n  \"data\": {\n    \"orderCode\": 123\n  },\n  \"signature\": \"webhook-ping\"\n}"
+            },
+            "url": "{{baseUrl}}/payments/payos-webhook"
+          }
+        }
+      ]
     }
   ]
 }
