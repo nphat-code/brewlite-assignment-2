@@ -66,7 +66,7 @@ flowchart LR
 | **Tên Use Case** | **UC-CORE: Đặt Hàng & Thanh Toán Trực Tuyến (Online Order & Checkout)** |
 | **Mã định danh** | `UC06: Đặt hàng - Checkout` & `UC07: Thanh toán trực tuyến` (liên kết `UC05: Đăng ký / Đăng nhập`, `UC07.1: Chọn phương thức`, `UC07.2: Xử lý Idempotent`, `UC06.1: Voucher`, `UC08: Tích lũy điểm thưởng`, `UC09: Xem lịch sử đơn`) |
 | **Tác nhân chính (Primary Actor)** | **Khách thành viên (Member)** (Khách hàng sau khi đăng nhập / xác thực JWT) |
-| **Tác nhân hỗ trợ (Supporting Actor)** | **Cổng thanh toán điện tử (Mock Payment Gateway)** (MoMo, VNPay, Thẻ ngân hàng) |
+| **Tác nhân hỗ trợ (Supporting Actor)** | **Cổng thanh toán điện tử (Mock Payment Gateway & PayOS VietQR)** (Chuyển khoản nhanh VietQR, Ví điện tử mô phỏng, Thẻ ngân hàng mô phỏng) |
 | **Sự kiện kích hoạt (Trigger)** | Khách hàng nhấn nút **"Tiến hành đặt hàng"** từ Giỏ hàng (Cart Drawer) hoặc nút **"Thanh toán ngay"** trên màn hình Checkout. |
 | **Tiền điều kiện (Pre-conditions)** | 1. Giỏ hàng của khách hàng có ít nhất 1 sản phẩm (`cartCount > 0`).<br/>2. Các món trong giỏ hàng ở trạng thái khả dụng kinh doanh (`isAvailable = true`) và còn tồn kho (`stock > 0`).<br/>3. **Khách hàng đã đăng nhập tài khoản thành viên thành công và sở hữu Token JWT hợp lệ** (nếu chưa đăng nhập, hệ thống kích hoạt luồng `UC05` yêu cầu đăng nhập trước).<br/>4. Máy khách (Client) duy trì kết nối Internet và gọi được REST API Backend (`/health` trả về `200 OK`). |
 | **Hậu điều kiện thành công (Post-conditions - Success)** | 1. Đơn hàng được tạo thành công trong CSDL gắn với `userId` của Member, trạng thái chuyển từ `PENDING` $\rightarrow$ `PAID`.<br/>2. Số lượng tồn kho (`stock`) của các món được trừ an toàn bằng cơ chế Khóa lạc quan (**Optimistic Locking**).<br/>3. Giao dịch thanh toán được ghi nhận kèm mã `Idempotency-Key` và `transactionId`.<br/>4. Khách hàng nhận được Mã đơn hàng to rõ (ví dụ: `#1042`) kèm thông báo: *"Mời bạn đến quầy nhận nước sau 5-7 phút"*.<br/>5. Giỏ hàng phía Client được xóa sạch (`cartItems = []`).<br/>6. Hệ thống tự động tích lũy điểm thưởng thành viên tương ứng (10.000đ = 1 điểm, lưu vào `LoyaltyTransaction`).<br/>7. Đơn hàng được lưu vào trang Lịch sử đơn hàng cá nhân (`UC09`). |
@@ -120,8 +120,8 @@ sequenceDiagram
    * Thông tin người nhận: Họ và tên, Số điện thoại từ hồ sơ thành viên (cho phép điều chỉnh).
    * Danh sách tóm tắt các món (Tên, Size, Topping, Ghi chú, Số lượng, Đơn giá).
    * Bảng kê tài chính: Tạm tính, Chiết khấu voucher (nếu có), Tổng tiền thanh toán.
-   * Lựa chọn phương thức thanh toán: Ví điện tử MoMo, ZaloPay, VNPay, hoặc Thẻ ngân hàng.
-4. **Khách hàng** chọn phương thức thanh toán (ví dụ: Ví MoMo) và nhấn nút **"Xác nhận thanh toán • [Tổng tiền]"**.
+   * Lựa chọn phương thức thanh toán: Chuyển khoản nhanh VietQR (PayOS), Ví điện tử mô phỏng (MoMo / VNPay), hoặc Thẻ ngân hàng mô phỏng.
+4. **Khách hàng** chọn phương thức thanh toán (ví dụ: Ví điện tử mô phỏng) và nhấn nút **"Xác nhận thanh toán • [Tổng tiền]"** (hoặc **"Tạo mã QR thanh toán"** với VietQR).
 5. **Giao diện Client** gửi yêu cầu `POST /orders` kèm theo header `Authorization: Bearer <JWT>` và payload DTO chứa danh sách món lên Backend.
 6. **Backend NestJS** thực hiện các bước kiểm tra nghiệp vụ:
    * `JwtAuthGuard` kiểm tra tính hợp lệ của Token JWT và trích xuất `userId` của Thành viên.
@@ -148,9 +148,10 @@ sequenceDiagram
 * **A1. Khách hàng chưa đăng nhập tài khoản (Unauthenticated Branch):**
   * Tại bước 2, nếu khách hàng chưa đăng nhập hoặc Token JWT hết hạn, hệ thống hiển thị Modal Đăng nhập / Đăng ký (`UC05`).
   * Khách hàng hoàn tất đăng nhập, hệ thống tự động giữ nguyên các món trong giỏ hàng và chuyển tiếp vào màn hình Checkout mà không làm mất dữ liệu người dùng đã chọn.
-* **A2. Khách hàng sử dụng điểm thưởng thành viên giảm giá (Loyalty Redemption Flow):**
-  * Tại bước 3, hệ thống hiển thị số điểm thưởng hiện có trong tài khoản thành viên.
-  * Khách hàng tích chọn *"Dùng điểm thưởng giảm giá"* (ví dụ: 50 điểm = giảm 50.000đ). Tổng tiền thanh toán được trừ đi tương ứng trước khi gọi thanh toán.
+* **A2. Khách hàng chọn thanh toán Chuyển khoản nhanh VietQR thật (PayOS VietQR Flow):**
+  * Tại bước 4, khách hàng chọn phương thức **Chuyển khoản nhanh VietQR (PayOS)** và nhấn *"Tạo mã QR thanh toán"*.
+  * Sau khi tạo đơn `PENDING` (`POST /orders`), Client gọi `POST /payments/payos` (kèm `Idempotency-Key`) để nhận chuỗi QR động kèm đúng số tiền và nội dung chuyển khoản (`BREWLITE xxxxxx`).
+  * Khách hàng quét mã QR trên ứng dụng ngân hàng; hệ thống tự đồng bộ trạng thái qua Webhook (`POST /payments/payos-webhook`) và polling (`GET /payments/payos/sync/:orderId` mỗi 3 giây), sau đó thực thi cùng Transaction (`PAID`, Optimistic Locking trừ kho và ghi `LoyaltyTransaction`).
 * **A3. Khách hàng áp dụng mã Voucher ưu đãi (Voucher Flow):**
   * Tại bước 2, khách hàng nhập mã khuyến mãi (ví dụ: `BREWLITEFIRST`, `COFFEELOVER`) vào ô voucher và nhấn *"Áp dụng"*.
   * Hệ thống gọi `GET /vouchers/validate?code=...` để kiểm tra tính hợp lệ: hạn dùng, trạng thái hoạt động, giá trị đơn hàng tối thiểu.
@@ -170,8 +171,8 @@ sequenceDiagram
   * **Phản hồi UI:** Hệ thống hiển thị thông báo: *"Rất tiếc! Món [Tên món] vừa hết hàng do có nhiều người cùng đặt. Vui lòng kiểm tra lại giỏ hàng."*, giỏ hàng được giữ nguyên để khách hàng đổi món khác.
 * **E2. Dữ liệu thông tin đặt hàng không hợp lệ (Validation Error):**
   * **Xảy ra tại:** Bước 5 (Client gửi payload sai/thiếu).
-  * **Xử lý:** Bộ lọc `ValidationPipe` phát hiện Số điện thoại không đúng 10 chữ số hoặc danh sách món bị rỗng. Backend trả về `400 Bad Request`.
-  * **Phản hồi UI:** Form Checkout bôi đỏ trường nhập liệu bị sai và hiển thị thông báo lỗi cụ thể (ví dụ: *"Số điện thoại phải gồm 10 chữ số hợp lệ"*).
+  * **Xử lý:** Bộ lọc `ValidationPipe` (Backend) và kiểm tra `PHONE_REGEX` (Frontend) phát hiện Số điện thoại không đúng định dạng 8–15 ký tự số hoặc danh sách món bị rỗng. Backend trả về `400 Bad Request`.
+  * **Phản hồi UI:** Form Checkout hiển thị cảnh báo lỗi cụ thể (ví dụ: *"Số điện thoại không hợp lệ (8-15 chữ số)"*).
 * **E3. Giao dịch thanh toán bị từ chối hoặc người dùng hủy thanh toán (Payment Failed):**
   * **Xảy ra tại:** Bước 9 (Cổng thanh toán phản hồi).
   * **Xử lý:** Cổng thanh toán trả về `status: FAILED` (do tài khoản không đủ số dư, nhập sai mã OTP, hoặc người dùng hủy giao dịch).
