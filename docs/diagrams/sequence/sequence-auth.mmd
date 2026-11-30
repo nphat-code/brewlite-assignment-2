@@ -1,0 +1,57 @@
+%%{init: {'themeCSS': '.actor-line { stroke-dasharray: 8 6 !important; }'}}%%
+sequenceDiagram
+    autonumber
+    participant Customer
+    participant UI as Next.js UI
+    participant API as NestJS API
+    participant DB as Database (PostgreSQL)
+
+    Customer->>+UI: Mở Modal Đăng ký / Đăng nhập (AuthModal)
+    alt Luồng Đăng ký tài khoản mới (FR-04)
+        Customer->>UI: Nhập họ tên, email, SĐT, mật khẩu & Click Đăng ký
+        UI->>+API: POST /auth/register (RegisterDto)
+        API->>API: ValidationPipe kiểm tra định dạng email & mật khẩu
+        API->>+DB: SELECT * FROM users WHERE email = ?
+        DB-->>-API: Kết quả kiểm tra trùng email
+        alt Email đã tồn tại
+            API-->>UI: 409 Conflict (Email đã được đăng ký)
+            UI-->>Customer: Hiển thị lỗi trùng email trên AuthModal
+        else Email chưa tồn tại
+            API->>API: bcrypt.hash(password, saltRounds = 10)
+            API->>+DB: INSERT INTO users (role = CUSTOMER, loyaltyPoints = 0)
+            DB-->>-API: Bản ghi User mới
+            API->>API: JwtService.sign({ sub: user.id, email, role })
+            API-->>-UI: 201 Created (accessToken, safeUser)
+            UI->>UI: Lưu token & user vào useAuthStore (localStorage)
+            UI-->>Customer: Đóng AuthModal & hiển thị tên + điểm thưởng trên Header
+        end
+    else Luồng Đăng nhập thành viên (FR-04)
+        Customer->>UI: Nhập email, mật khẩu & Click Đăng nhập
+        UI->>+API: POST /auth/login (LoginDto)
+        API->>+DB: SELECT * FROM users WHERE email = ?
+        DB-->>-API: Bản ghi User (kèm passwordHash)
+        API->>API: bcrypt.compare(password, user.password)
+        alt Sai email hoặc mật khẩu
+            API-->>UI: 401 Unauthorized (Thông tin đăng nhập không chính xác)
+            UI-->>Customer: Hiển thị thông báo lỗi đăng nhập
+        else Thông tin hợp lệ
+            API->>API: JwtService.sign({ sub: user.id, email, role })
+            API-->>-UI: 200 OK (accessToken, safeUser)
+            UI->>UI: Lưu accessToken vào useAuthStore & giữ nguyên giỏ hàng
+            UI-->>Customer: Đăng nhập thành công & chuyển tiếp Checkout (nếu có)
+        end
+    end
+
+    Customer->>UI: Tải lại trang (F5) hoặc mở lại ứng dụng
+    UI->>+API: GET /auth/me (Header: Authorization Bearer JWT)
+    API->>API: JwtAuthGuard & JwtStrategy xác thực chữ ký + hạn token
+    alt Token không hợp lệ hoặc hết hạn
+        API-->>UI: 401 Unauthorized
+        UI->>UI: Xóa phiên đăng nhập cũ (logout)
+        UI-->>Customer: Hiển thị nút "Đăng nhập" trên Header
+    else Token hợp lệ
+        API->>+DB: SELECT id, email, fullName, role, loyaltyPoints FROM users WHERE id = ?
+        DB-->>-API: Hồ sơ SafeUser mới nhất
+        API-->>-UI: 200 OK (safeUser)
+        UI-->>-Customer: Khôi phục phiên đăng nhập & điểm Loyalty hiện tại
+    end

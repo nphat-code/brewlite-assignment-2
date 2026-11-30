@@ -1,10 +1,11 @@
-# SƠ ĐỒ TUẦN TỰ (SEQUENCE DIAGRAM) - USE CASE ĐẶT VÀ THANH TOÁN ĐƠN HÀNG
+# SƠ ĐỒ TUẦN TỰ (SEQUENCE DIAGRAMS) — BỘ 4 LUỒNG NGHIỆP VỤ CỐT LÕI
 
-> **Căn cứ đề bài:** Mục 4.2 (Task 2.2 - 2.0 điểm) trong tệp đặc tả gốc [`docs/DE_BAI_ASSIGNMENT_2_GOC.md`](../../docs/DE_BAI_ASSIGNMENT_2_GOC.md).  
-> **Use Case trọng tâm:** `UC06 - Đặt hàng (Checkout)` & `UC07 - Thanh toán trực tuyến` (Task 1.3).  
-> **Tệp mã nguồn Mermaid:** [`sequence-checkout.mmd`](sequence-checkout.mmd)  
-> **Tệp xuất đồ họa vector (SVG đã xóa logo):** [`sequence-checkout.svg`](sequence-checkout.svg)  
-> **Tệp ảnh chất lượng cao (PNG):** [`sequence-checkout.png`](sequence-checkout.png)
+> **Căn cứ đề bài:** Mục 4.2 (Task 2.2 - 2.0 điểm) trong tệp đặc tả gốc [`docs/DE_BAI_ASSIGNMENT_2_GOC.md`](../../DE_BAI_ASSIGNMENT_2_GOC.md).  
+> **Bộ 4 sơ đồ tuần tự bao phủ trọn vẹn toàn bộ MVP BrewLite:**
+> 1. **Duyệt Menu, Lọc danh mục & Tùy biến món (`UC01`–`UC04`):** [`sequence-menu-customize.mmd`](sequence-menu-customize.mmd) | [`SVG`](sequence-menu-customize.svg) | [`PNG`](sequence-menu-customize.png)
+> 2. **Đăng ký, Đăng nhập & Xác thực JWT (`UC05`):** [`sequence-auth.mmd`](sequence-auth.mmd) | [`SVG`](sequence-auth.svg) | [`PNG`](sequence-auth.png)
+> 3. **Đặt hàng & Thanh toán trực tuyến (`UC06`–`UC08` — Trọng tâm Task 1.3):** [`sequence-checkout.mmd`](sequence-checkout.mmd) | [`SVG`](sequence-checkout.svg) | [`PNG`](sequence-checkout.png)
+> 4. **Lịch sử đơn hàng, Hủy đơn hoàn kho & Điều phối Barista (`UC09`–`UC12`):** [`sequence-order-tracking.mmd`](sequence-order-tracking.mmd) | [`SVG`](sequence-order-tracking.svg) | [`PNG`](sequence-order-tracking.png)
 
 ---
 
@@ -134,3 +135,16 @@ sequenceDiagram
 | Xử lý thanh toán Cổng Mock | `UC07` | `FR-06` | `NFR-03` |
 | Tích lũy điểm thành viên | `UC08` | `FR-09` | `NFR-04` |
 | Thông báo kết quả & Mã lấy nước | `UC06`, `UC07` | `FR-05`, `FR-06` | `NFR-03` (Trải nghiệm người dùng) |
+
+---
+
+## 5. CÁC SƠ ĐỒ TUẦN TỰ BỔ SUNG CHO 3 LUỒNG CỐT LÕI CÒN LẠI
+
+### 5.1. Duyệt Menu, Lọc danh mục & Tùy biến món (`UC01`, `UC03`, `UC04`)
+![Sequence Menu and Customize](sequence-menu-customize.png)
+
+### 5.2. Đăng ký, Đăng nhập & Khôi phục phiên JWT (`UC05`)
+![Sequence Authentication JWT](sequence-auth.png)
+
+### 5.3. Lịch sử đơn hàng, Hủy đơn hoàn kho & Cập nhật trạng thái Barista (`UC09`, `UC10`, `UC11`, `UC12`)
+![Sequence Order Tracking and State Machine](sequence-order-tracking.png)

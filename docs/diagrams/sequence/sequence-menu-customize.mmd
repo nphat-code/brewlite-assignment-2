@@ -1,0 +1,61 @@
+%%{init: {'themeCSS': '.actor-line { stroke-dasharray: 8 6 !important; }'}}%%
+sequenceDiagram
+    autonumber
+    participant Customer
+    participant UI as Next.js UI
+    participant API as NestJS API
+    participant DB as Database (PostgreSQL)
+
+    Customer->>+UI: Mở ứng dụng BrewLite (/)
+    UI->>UI: Hiển thị Skeleton Loading (ProductSkeleton)
+    par Tải danh mục & thực đơn song song
+        UI->>+API: GET /products/categories
+        API->>+DB: SELECT * FROM categories ORDER BY displayOrder
+        DB-->>-API: Danh sách 4 danh mục đồ uống
+        API-->>-UI: 200 OK (categories[])
+    and
+        UI->>+API: GET /products
+        API->>+DB: SELECT * FROM products JOIN sizes WHERE isAvailable = true
+        DB-->>-API: Danh sách sản phẩm khả dụng
+        API-->>-UI: 200 OK (products[])
+    end
+
+    alt Lỗi kết nối API hoặc DB (500 / Network Error)
+        UI-->>Customer: Hiển thị ErrorState kèm nút "Thử lại"
+    else Danh sách sản phẩm rỗng
+        UI-->>Customer: Hiển thị EmptyState ("Không tìm thấy đồ uống")
+    else Có dữ liệu hợp lệ
+        UI-->>-Customer: Render Tabs danh mục & lưới ProductCard (giá VND)
+    end
+
+    Customer->>+UI: Chọn Tab danh mục (ví dụ: Trà & Trái Cây)
+    UI->>+API: GET /products?category=tra-trai-cay
+    API->>+DB: SELECT * FROM products WHERE category.slug = ? AND isAvailable = true
+    DB-->>-API: Danh sách sản phẩm thuộc danh mục
+    API-->>-UI: 200 OK (filtered products[])
+    UI-->>-Customer: Cập nhật danh sách món theo danh mục
+
+    Customer->>+UI: Click vào một món để tùy biến
+    par Tải chi tiết món & danh sách topping
+        UI->>+API: GET /products/:id
+        API->>+DB: SELECT * FROM products JOIN sizes WHERE id = ?
+        DB-->>-API: Chi tiết sản phẩm (sizes S/M/L, stock)
+        API-->>-UI: 200 OK (productDetail)
+    and
+        UI->>+API: GET /products/toppings
+        API->>+DB: SELECT * FROM toppings WHERE isAvailable = true
+        DB-->>-API: Danh sách 6 loại topping
+        API-->>-UI: 200 OK (toppings[])
+    end
+
+    alt Không tìm thấy sản phẩm (404)
+        API-->>UI: 404 Not Found
+        UI-->>Customer: Thông báo món không tồn tại hoặc đã ngưng bán
+    else Sản phẩm hợp lệ
+        UI-->>-Customer: Mở ProductDetailModal (chọn Size, đa Topping, Ghi chú)
+        Customer->>+UI: Chọn Size M (+6.000đ), Topping & nhập ghi chú
+        UI->>UI: Tính tổng giá tạm tính realtime trên nút Thêm
+        Customer->>UI: Click "Thêm vào giỏ hàng"
+        UI->>UI: useCartStore.addItem() & đồng bộ localStorage
+        UI-->>-Customer: Đóng Modal & cập nhật badge số lượng trên Header
+    end

@@ -1,0 +1,48 @@
+%%{init: {'themeCSS': '.actor-line { stroke-dasharray: 8 6 !important; }'}}%%
+sequenceDiagram
+    autonumber
+    participant Customer as Customer / Barista
+    participant UI as Next.js UI
+    participant API as NestJS API
+    participant DB as Database (PostgreSQL)
+
+    Customer->>+UI: Mở Modal Lịch sử đơn hàng (OrderHistoryModal)
+    UI->>+API: GET /orders/me (Header: Bearer JWT)
+    API->>API: JwtAuthGuard xác thực JWT & trích xuất userId
+    API->>+DB: SELECT * FROM orders JOIN items, payments WHERE userId = ? ORDER BY createdAt DESC
+    DB-->>-API: Danh sách đơn hàng cá nhân
+    API-->>-UI: 200 OK (orders[])
+    UI-->>-Customer: Hiển thị mã đơn (#xxxxxx), trạng thái & tổng tiền
+
+    alt Khách hàng bấm Hủy đơn (PENDING / PAYMENT_FAILED / PAID)
+        Customer->>+UI: Click "Hủy đơn hàng"
+        UI->>+API: PATCH /orders/:id/status (status = CANCELLED, Bearer JWT)
+        API->>API: Kiểm tra quyền sở hữu (owner) & assertTransition(current, CANCELLED)
+        alt Vi phạm State Machine (ví dụ đơn đã PREPARING / COMPLETED)
+            API-->>UI: 400 Bad Request (Không thể chuyển trạng thái đơn hàng)
+            UI-->>Customer: Hiển thị thông báo không thể hủy đơn
+        else Chuyển trạng thái hợp lệ
+            API->>+DB: BEGIN Transaction: UPDATE orders SET status = CANCELLED
+            opt Đơn trước đó ở trạng thái PAID (đã trừ kho)
+                API->>DB: UPDATE products SET stock = stock + qty, version = version + 1
+            end
+            API->>DB: COMMIT Transaction
+            DB-->>-API: Đơn hàng đã cập nhật CANCELLED
+            API-->>-UI: 200 OK (updatedOrder)
+            UI-->>-Customer: Cập nhật trạng thái "Đã hủy" trên lịch sử đơn
+        end
+    else Nhân viên Barista cập nhật tiến độ pha chế (FR-07 / FR-12)
+        Customer->>+UI: Gửi yêu cầu chuyển trạng thái (PAID -> PREPARING -> READY -> COMPLETED)
+        UI->>+API: PATCH /orders/:id/status (nextStatus, Bearer JWT STAFF/ADMIN)
+        API->>API: Kiểm tra RBAC (role === STAFF || ADMIN)
+        alt Không có quyền STAFF / ADMIN
+            API-->>UI: 403 Forbidden (Chỉ nhân viên quầy mới có quyền cập nhật)
+            UI-->>Customer: Từ chối thao tác
+        else Có quyền & hợp lệ State Machine
+            API->>API: assertTransition(order.status, nextStatus)
+            API->>+DB: UPDATE orders SET status = nextStatus WHERE id = ?
+            DB-->>-API: Đơn hàng sau cập nhật
+            API-->>-UI: 200 OK (updatedOrder)
+            UI-->>-Customer: Hiển thị trạng thái pha chế mới nhất cho quầy & khách
+        end
+    end
