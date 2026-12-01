@@ -1,100 +1,102 @@
-# Kịch Bản Trình Bày & Bảo Vệ Đồ Án — BrewLite
+# Kịch Bản Trình Bày & Demo Bảo Vệ — BrewLite (Assignment 2)
 
-**Đề tài:** BrewLite — Hệ thống đặt và thanh toán đồ uống không dùng tiền mặt (*Cashless Coffee Ordering System*)  
-**Phạm vi:** Assignment 2 (5 Tasks: Requirements → Modeling → Architecture → Sprint 1 → Sprint 2, CI/CD & Production Delivery)  
-**Kho mã nguồn:** [https://github.com/nphat-code/brewlite-assignment-2](https://github.com/nphat-code/brewlite-assignment-2)  
-**Live Production:** [https://nphat-brewlite.duckdns.org](https://nphat-brewlite.duckdns.org)  
-**Thời lượng gợi ý:** 6 – 8 phút (trình bày tổng quan + demo trực tiếp)
-
----
-
-## Phần 1: Giới thiệu bài toán & Yêu cầu (1 phút)
-
-> **Lời thoại gợi ý:**  
-> *"Em xin phép trình bày tổng quan đồ án BrewLite — hệ thống đặt và thanh toán đồ uống không dùng tiền mặt theo mô hình Click & Collect (đặt trước trên web/PWA, thanh toán trực tuyến và nhận nước nhanh tại quầy)."*
-
-**Nội dung cần nêu:**
-- **Mục tiêu:** Giảm thời gian xếp hàng, loại bỏ sai sót ghi chú size/topping và xử lý 100% thanh toán không tiền mặt.
-- **Assignment 1:** Hoàn thiện **10 User Stories (`US-01` → `US-10`)** kèm Acceptance Criteria (`docs/requirements/user-stories.md`) và tổ chức Product Backlog qua 3 Sprint.
-- **Assignment 2 (Task 1):** Hoàn thiện bộ tài liệu khai thác yêu cầu gồm Bối cảnh & 6 nhóm Stakeholder (`docs/requirements/context-and-scope.md`), Ma trận FR/NFR (`docs/requirements/system-requirements-matrix.md`) và Đặc tả Use Case trọng tâm (`docs/requirements/core-use-case-specification.md`).
+> **Đề tài:** BrewLite — Hệ thống đặt và thanh toán đồ uống không dùng tiền mặt (*Cashless Coffee Ordering System*)  
+> **Phạm vi:** Assignment 2 (5 Tasks: Requirements → Modeling → Architecture → Sprint 1 → Sprint 2, CI/CD & Production Delivery)  
+> **Kho mã nguồn:** [https://github.com/nphat-code/brewlite-assignment-2](https://github.com/nphat-code/brewlite-assignment-2)  
+> **Live Production:** [https://nphat-brewlite.duckdns.org](https://nphat-brewlite.duckdns.org)  
+> **Health Probe:** [https://nphat-brewlite.duckdns.org/health](https://nphat-brewlite.duckdns.org/health)  
+> **Postman Collection (17/17 APIs):** [`apps/api/brewlite-postman.json`](../apps/api/brewlite-postman.json)  
+> **Thời lượng:** 6 – 8 phút (Demo Web + Demo API Postman + Chốt CI/CD & Q&A)
 
 ---
 
-## Phần 2: Mô hình hóa UML & Kiến trúc hệ thống (1.5 phút)
+## 0. Chuẩn bị trước khi demo (mở sẵn 4 tab)
 
-> **Lời thoại gợi ý:**  
-> *"Từ bộ yêu cầu trên, nhóm em đã mô hình hóa đầy đủ 4 sơ đồ UML và thiết kế kiến trúc Modular Monolith tách rõ Frontend, Backend và Database."*
+1. **Tab 1 — Web Production:** `https://nphat-brewlite.duckdns.org` *(mở ở cửa sổ ẩn danh hoặc đã đăng xuất sẵn để demo bước bắt đăng nhập)*
+2. **Tab 2 — Health Check:** `https://nphat-brewlite.duckdns.org/health`
+3. **Tab 3 — GitHub Repo & Actions:** `https://github.com/nphat-code/brewlite-assignment-2` *(tab Actions, PR `#1`, Release `v1.0.0`)*
+4. **App Postman:** Import sẵn file `apps/api/brewlite-postman.json` (`BrewLite Assignment 2 API (Full 17 Endpoints)`)
 
-**Nội dung cần nêu:**
-1. **Mô hình hóa UML (Task 2):**
-   - **Use Case Diagram:** Bao quát các tác nhân Khách hàng, Barista/Staff, Quản lý, Cổng thanh toán.
-   - **Activity Diagram (`docs/diagrams/activity/`):** Có Swimlane, Fork/Join cho luồng đặt hàng & thanh toán.
-   - **Sequence Diagram (`docs/diagrams/sequence/`):** 5 lifelines, có `alt/opt/loop` và cơ chế Idempotent Payment.
-   - **Class Diagram (`docs/diagrams/class/`):** 7 lớp Domain chính, Multiplicity và Enum trạng thái.
-2. **Kiến trúc & Công nghệ (Task 3 — `docs/architecture/architecture-description.md`):**
-   - **Frontend:** Next.js 19 (App Router, TypeScript, TailwindCSS v4, Zustand, hỗ trợ PWA qua `/manifest.webmanifest`).
-   - **Backend:** NestJS REST API (Swagger tại `/api`, Passport JWT, `class-validator`).
-   - **Database:** PostgreSQL 16 + Prisma ORM (`User`, `Category`, `Product`, `SizeOption`, `Topping`, `Order`, `OrderItem`, `Payment`, `Voucher`).
+**Tài khoản & Voucher test sẵn:**
+* Khách hàng: `customer@brewlite.vn` / `BrewLite@2026`
+* Barista (`STAFF`): `barista@brewlite.vn` / `BrewLite@2026`
+* Mã giảm giá: `BREWLITEFIRST` (-20%, tối đa 30k, đơn từ 40k), `COFFEELOVER` (-10%, tối đa 25k, đơn từ 50k)
 
 ---
 
-## Phần 3: Tính năng & Nghiệp vụ cốt lõi đã lập trình (1.5 phút)
+## PHẦN 1: DEMO TRÊN WEB & GIẢI THÍCH LUỒNG XỬ LÝ (3 phút)
 
-> **Lời thoại gợi ý:**  
-> *"Về phần lập trình, hệ thống đã đáp ứng đầy đủ 5 màn hình MVP, 7 API cốt lõi của Assignment 1 và tích hợp thanh toán PayOS VietQR thật."*
+### Bước 1 — Xem thực đơn, Lọc danh mục & Tùy biến món (`FR-01`, `FR-02`)
+* **Thao tác:**
+  1. Mở `https://nphat-brewlite.duckdns.org`.
+  2. Chuyển qua các Tab danh mục (*Cà phê Việt Nam*, *Cà phê Pha Máy*, *Trà & Trái Cây*, *Đá Xay*).
+  3. Bấm chọn món **Cà Phê Sữa Đá** → chọn **Size M (+6.000đ)** + 1 Topping + nhập ghi chú *"Ít đá"* → bấm **Thêm vào giỏ hàng**.
+* **Lời nói luồng xử lý:**
+  > *"Khi mở trang, Next.js gọi song song `GET /products/categories` và `GET /products` lấy 12 món từ PostgreSQL; giao diện hỗ trợ đủ 3 trạng thái UX: Skeleton Loading, Empty State và Error State. Khi chọn Size/Topping, modal tính giá tạm tính realtime; bấm thêm vào giỏ sẽ lưu vào Zustand Store (`useCartStore`) đồng bộ `localStorage` nên nhấn F5 không bị mất món."*
 
-**Các điểm nhấn kỹ thuật nên nói:**
-1. **Đầy đủ luồng MVP & mở rộng:** Duyệt menu, lọc danh mục, tìm kiếm, tùy biến Size/Topping, giỏ hàng bền vững (`localStorage`), áp dụng Voucher (`BREWLITEFIRST`, `COFFEELOVER`), tích điểm Loyalty và xem lịch sử đơn hàng.
-2. **Thanh toán thực tế qua PayOS VietQR (`backend/src/payments/payos.service.ts`):**
-   - Giao diện Checkout sử dụng **Chuyển khoản VietQR (PayOS)** (`POST /api/payments/payos`) sinh mã QR ngân hàng thật.
-   - Tự động xác nhận đơn chuyển sang `PAID` qua Webhook bảo mật chữ ký HMAC-SHA256 (`POST /api/payments/payos-webhook`) kết hợp đồng bộ trạng thái (`GET /api/payments/payos/sync/:orderId`).
-3. **An toàn dữ liệu & Giao dịch:**
-   - **Server-side calculation:** Backend tự tính lại toàn bộ tiền món, topping, voucher từ CSDL.
-   - **Idempotency-Key:** Chống tạo/trừ tiền trùng lặp khi mạng chập chờn hoặc bấm lặp.
-   - **Order State Machine (`assertTransition`) & Optimistic Locking (`version`):** Ngăn nhảy cóc trạng thái đơn (`PENDING → PAID → PREPARING → READY → COMPLETED`) và tránh bán âm tồn kho khi nhiều người đặt cùng lúc.
+### Bước 2 — Giỏ hàng, Voucher & Rẽ nhánh bắt đăng nhập JWT (`FR-03`, `FR-04`, `FR-11`)
+* **Thao tác:**
+  1. Mở **Giỏ hàng (`CartDrawer`)** → áp nhanh mã **`BREWLITEFIRST`** (thấy giảm 20%).
+  2. Bấm nút **"Đăng nhập để thanh toán"** → đăng nhập `customer@brewlite.vn` / `BrewLite@2026`.
+* **Lời nói luồng xử lý:**
+  > *"Ở giỏ hàng, Frontend gọi `GET /vouchers/validate` để kiểm tra điều kiện đơn tối thiểu. Vì chưa có JWT trong `useAuthStore`, `page.tsx` tính `isAuthenticated = Boolean(displayUser && accessToken)` là `false` nên nút tự chuyển thành 'Đăng nhập để thanh toán' và mở `AuthModal`. Backend kiểm tra mật khẩu băm `bcrypt` và cấp JWT `accessToken`; toàn bộ giỏ hàng vẫn được giữ nguyên."*
 
----
+### Bước 3 — Đặt đơn & Thanh toán: Test cả Thất bại lẫn Thành công (`FR-05`, `FR-06`, `FR-08`, `FR-09`)
+* **Thao tác:**
+  1. Trong `CheckoutModal`, chỉ rõ 3 lựa chọn: **Chuyển khoản nhanh VietQR (PayOS thật)**, **Ví điện tử mô phỏng (`WALLET`)** và **Thẻ ngân hàng mô phỏng (`CARD`)**.
+  2. Chọn **Ví điện tử mô phỏng** → tích ô **"Giả lập giao dịch thất bại"** → bấm **Xác nhận thanh toán** → thấy đơn báo **`PAYMENT_FAILED`** nhưng **giỏ hàng vẫn giữ nguyên**.
+  3. Bỏ tích ô giả lập thất bại → bấm **Thử thanh toán lại** → đơn chuyển **`PAID`**, hiện `OrderConfirmationModal` kèm mã nhận nước `#xxxxxx` + điểm thưởng vừa cộng, giỏ hàng tự xóa sạch.
+* **Lời nói luồng xử lý:**
+  > *"Khi bấm thanh toán, Frontend gọi `POST /orders` — Backend hoàn toàn không tin giá từ Client mà tự truy vấn CSDL để tính lại tổng tiền (Server-side Calculation), áp voucher và tạo đơn `PENDING`. Sau đó Frontend sinh `Idempotency-Key` (UUIDv4) gọi `POST /payments`:*
+  > *– Nếu thất bại, đơn chuyển `PAYMENT_FAILED`, không trừ tồn kho và giữ nguyên giỏ hàng.*
+  > *– Nếu thành công, Backend mở 1 `prisma.$transaction` duy nhất: kiểm tra State Machine (`PENDING -> PAID`), trừ tồn kho bằng **Optimistic Locking (`Product.version`)**, tạo bản ghi `Payment`, cộng điểm vào `User.loyaltyPoints` và ghi sổ cái `LoyaltyTransaction`."*
 
-## Phần 4: Quy trình Scrum, Kiểm thử & Triển khai Production (1 phút)
-
-> **Lời thoại gợi ý:**  
-> *"Toàn bộ dự án được quản lý theo Scrum, có ma trận truy vết, bộ kiểm thử tự động và CI/CD deploy trực tiếp lên AWS EC2."*
-
-**Số liệu thực tế để trích dẫn:**
-- **Scrum & Truy vết:** Có Branching Strategy, Definition of Done (DoD), Sprint 1 & Sprint 2 Backlog, Burndown Chart, Review & Retrospective (`docs/sprint/`) và Ma trận truy vết `FR/US → Use Case → UML → Code → Test` (`docs/traceability-matrix.md`).
-- **Kiểm thử tự động:**
-  - **Backend:** 17 test suites / 89 unit tests (riêng Task 10 AS1 đạt 4/4 suites, 23/23 tests) + bộ HTTP E2E tests (`test:e2e`).
-  - **Frontend:** 14 test suites / 52 tests + `eslint` (0 lỗi/0 cảnh báo), `tsc --noEmit` và `next build` đều pass.
-- **DevOps & Cloud:**
-  - Chạy local 3 services (`postgres`, `backend`, `frontend`) bằng 1 lệnh `docker compose up --build -d`.
-  - GitHub Actions CI/CD (`.github/workflows/cd.yml`) tự động test, build Docker và deploy lên **AWS EC2 (`ap-southeast-2`, Ubuntu 26.04 LTS)** chạy qua **Nginx + HTTPS Let's Encrypt**, khóa cổng `5432` của PostgreSQL khỏi truy cập bên ngoài.
-
----
-
-## Phần 5: Kịch bản Demo Live trên trình duyệt (2 – 3 phút)
-
-Mở sẵn các tab sau trước khi quay/trình bày:
-1. **Tab 1 — Trang chủ Production (`https://nphat-brewlite.duckdns.org`):**
-   - Lọc danh mục, tìm kiếm món → chọn 1 món → chọn Size & Topping → thêm vào giỏ hàng.
-   - Mở Giỏ hàng → bấm **Tiến hành thanh toán** → đăng nhập bằng nút điền nhanh tài khoản Demo (`customer@brewlite.vn`) hoặc tài khoản khách hàng.
-   - Ở cửa sổ Checkout: áp thử mã voucher gợi ý (`BREWLITEFIRST`), nhập ghi chú cho Barista → bấm **Tạo mã QR thanh toán**.
-   - Hiển thị mã QR VietQR thật của PayOS → quét mã thanh toán (hoặc cho xem thông tin tài khoản, nội dung chuyển khoản và cơ chế tự động kiểm tra trạng thái mỗi 3 giây) → đơn xác nhận thành công, hiện mã nhận nước và cộng điểm thưởng Loyalty.
-   - Mở **Lịch sử đơn hàng** để kiểm tra đơn vừa đặt.
-2. **Tab 2 — Swagger API (`https://nphat-brewlite.duckdns.org/api`):**
-   - Lướt nhanh danh sách endpoint REST API (`Auth`, `Products`, `Vouchers`, `Orders`, `Payments`).
-3. **Tab 3 — Healthcheck (`https://nphat-brewlite.duckdns.org/health`):**
-   - Chỉ ra `status: "ok"` và `database: { status: "up" }`.
-4. **Tab 4 — GitHub Actions (`https://github.com/nphat-code/brewlite-assignment-2/actions`):**
-   - Cho thấy pipeline CI/CD chạy tự động và trạng thái xanh.
+### Bước 4 — Lịch sử đơn hàng (`FR-10`)
+* **Thao tác:** Bấm **"Xem lịch sử đơn hàng"** → cho thấy đơn vừa tạo ở trạng thái `PAID` kèm mã `#xxxxxx` và nút hủy đơn.
 
 ---
 
-## Phần 6: Trả lời nhanh câu hỏi vấn đáp thường gặp (Q&A)
+## PHẦN 2: DEMO THEO HƯỚNG API TRÊN POSTMAN (2–3 phút)
 
-1. **Hệ thống có làm quản lý nguyên liệu hay màn hình pha chế KDS cho Barista không?**  
-   - *Trả lời:* Dạ không thuộc phạm vi MVP. Theo tài liệu phạm vi (`docs/requirements/context-and-scope.md`), đề tài tập trung vào luồng cốt lõi **Click & Collect & Thanh toán không tiền mặt** cho khách hàng (đủ 5 màn hình MVP và 7 APIs của Assignment 1, kèm tồn kho theo sản phẩm + Optimistic Locking và Order State Machine). Phần **quản lý kho nguyên liệu định lượng** và **màn hình KDS realtime cho Barista** được định nghĩa rõ trong **Future Scope** cho giai đoạn mở rộng tiếp theo.
-2. **Vì sao Backend vẫn có `POST /api/payments` trong khi giao diện chỉ dùng PayOS VietQR?**  
-   - *Trả lời:* Giao diện người dùng chỉ dùng **PayOS VietQR thật** để đảm bảo trải nghiệm thanh toán thực tế không mock. Backend vẫn giữ `POST /api/payments` để các bài kiểm thử tự động (Unit Test & E2E Test trong CI/CD) chạy ổn định, không phụ thuộc mạng ngoài hay phát sinh giao dịch ngân hàng thật khi chạy pipeline.
-3. **Làm sao đảm bảo khách bấm thanh toán 2 lần không bị trừ tiền/tạo đơn trùng?**  
-   - *Trả lời:* Frontend sinh `Idempotency-Key` (UUIDv4) cho mỗi phiên thanh toán; Backend kiểm tra khóa này trong bảng `Payment` để trả về kết quả cũ nếu trùng lặp, kết hợp `assertTransition` và `Prisma.$transaction` đảm bảo tính nhất quán dữ liệu.
+Mở Postman → collection **`BrewLite Assignment 2 API (Full 17 Endpoints)`**, chạy lần lượt **6 request**:
 
+1. **`1. Health → GET /health`:**
+   * Bấm **Send** → `200 OK`, `"database": { "status": "up", "latencyMs": 1 }`.
+   * *Giải thích:* Endpoint probe ping thật xuống PostgreSQL bằng `SELECT 1`, dùng cho Docker healthcheck và CD smoke test.
+2. **`2. Products → GET /products`:**
+   * Bấm **Send** → trả danh sách 12 món, tự động lưu `productId` vào collection variable.
+3. **`4. Auth → POST /auth/login (Customer)`:**
+   * Bấm **Send** → trả JWT `accessToken`, tự động lưu vào biến `accessToken`.
+4. **`5. Orders → POST /orders`:**
+   * Bấm **Send** → trả **`201 Created`**, trạng thái `PENDING`, tự lưu `orderId` và sinh `idempotencyKey` mới.
+   * *Giải thích:* Payload gửi lên không chứa đơn giá — toàn bộ `totalAmount`, `discountAmount`, `finalAmount` đều do `OrdersService` tự tính từ PostgreSQL.
+5. **`6. Payments → POST /payments (Success & Replay)`:**
+   * **Bấm Send lần 1:** `200 OK`, `"status": "PAID"`, **`"idempotentReplay": false`**, kèm `loyaltyPointsEarned`.
+   * **Bấm Send lần 2 (giữ nguyên `Idempotency-Key`):** `200 OK`, **`"idempotentReplay": true`**.
+   * *Giải thích:* Chứng minh khi mạng chập chờn gửi lặp request, hệ thống trả về ngay kết quả đã lưu trong bảng `payments`, tuyệt đối không trừ tiền hay trừ kho lần 2.
+6. **`5. Orders → PATCH /orders/:id/status (Customer CANCELLED)`:**
+   * Bấm **Send** → đơn `PAID` chuyển sang `CANCELLED` và Backend **tự động hoàn lại tồn kho (`stock + qty`, `version + 1`)**.
+   * **Bấm Send thử chuyển tiếp sang trạng thái khác** (hoặc `Barista PREPARING` trên đơn đã hủy) → trả **`400 Bad Request`**.
+   * *Giải thích:* Chứng minh Order State Machine (`assertTransition`) chặn triệt để nhảy cóc trạng thái.
+
+---
+
+## PHẦN 3: CHỐT CI/CD, TESTING & PRODUCTION (1 phút)
+
+Mở Tab 3 (`https://github.com/nphat-code/brewlite-assignment-2`) lướt nhanh 3 điểm:
+1. **Cấu trúc Monorepo chuẩn Mục 9:** `apps/web`, `apps/api`, `tests/`, `docs/` (đủ SRS, Activity, 4 Sequence khớp code, Class 7 lớp, Deployment 3 ranh giới, 6 ADRs, Ma trận truy vết).
+2. **PR `#1` & GitHub Actions CI/CD:** PR `#1` chạy CI xanh, ảnh fail (`Run #6`) & pass (`Run #10`, `0 warnings`), tổng **32 test suites / 144 test cases** (BE 89 + E2E 1 + FE 54, gồm test đồng thời 5 luồng idempotency & 8 khách tranh tồn kho `stock = 3`).
+3. **Release `BrewLite v1.0.0` & Production AWS EC2:** Tự động push image lên GHCR, SSH deploy lên AWS EC2 Ubuntu + Nginx SSL HTTPS (`https://nphat-brewlite.duckdns.org`), PostgreSQL cô lập cổng nội bộ `127.0.0.1:5432`.
+
+---
+
+## PHẦN 4: 4 CÂU HỎI GIẢNG VIÊN HAY HỎI & CÁCH TRẢ LỜI NHANH
+
+1. **Tại sao có cả `POST /payments` lẫn PayOS VietQR?**
+   * *Trả lời:* `POST /payments` là cổng thanh toán mô phỏng đúng yêu cầu đề bài để chạy test tự động và demo không cần tiền thật; PayOS VietQR là phần mở rộng giúp tạo mã QR động và nhận Webhook thật trên Production. Cả hai dùng chung 1 lõi Transaction, Idempotency và Optimistic Lock.
+2. **Nếu 2 khách mua cùng lúc ly cuối cùng thì xử lý thế nào?**
+   * *Trả lời:* Backend dùng Optimistic Locking với cột `Product.version` trong `prisma.$transaction` (`WHERE id = ? AND version = ? AND stock >= qty`). Khách thứ 1 trừ thành công và tăng `version + 1`; khách thứ 2 cập nhật được `count = 0` nên rollback toàn bộ transaction và trả `409 Conflict`, không bao giờ bán âm kho.
+3. **Làm sao đảm bảo code và sơ đồ khớp nhau?**
+   * *Trả lời:* Toàn bộ mã `FR/NFR` được truy vết trong `docs/traceability-matrix.md`; cả 4 sơ đồ Sequence và Class Diagram (`LoyaltyTransaction`) đều đối chiếu trực tiếp với `OrdersService`, `PaymentsService` và `apps/api/prisma/schema.prisma`.
+4. **Nếu deploy bản mới bị lỗi trên Production thì rollback như thế nào?**
+   * *Trả lời:* Chạy lại workflow `cd.yml` với tham số `rollback_tag` (commit SHA hoặc tag `v1.0.0`) hoặc SSH vào EC2 `git checkout <tag_cũ>` và `docker compose -f docker-compose.prod.yml up --build -d`, sau đó kiểm tra lại `GET /health`.
