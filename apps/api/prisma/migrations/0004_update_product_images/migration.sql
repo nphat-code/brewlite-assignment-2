@@ -1,0 +1,10 @@
+UPDATE "products" SET "imageUrl" = '/images/products/bac-xiu.jpg' WHERE "slug" = 'bac-xiu-3-tang-dac-biet';
+UPDATE "products" SET "imageUrl" = '/images/products/ca-phe-muoi.jpg' WHERE "slug" = 'ca-phe-muoi-co-do';
+UPDATE "products" SET "imageUrl" = '/images/products/ca-phe-den-da.jpg' WHERE "slug" = 'ca-phe-den-da-phin';
+UPDATE "products" SET "imageUrl" = '/images/products/americano-da.jpg' WHERE "slug" = 'americano-da-tuoi-mat';
+UPDATE "products" SET "imageUrl" = '/images/products/caramel-macchiato.jpg' WHERE "slug" = 'caramel-macchiato-ngot-ngao';
+UPDATE "products" SET "imageUrl" = '/images/products/tra-dao-cam-sa.jpg' WHERE "slug" = 'tra-dao-cam-sa-tuoi';
+UPDATE "products" SET "imageUrl" = '/images/products/tra-sen-vang.jpg' WHERE "slug" = 'tra-sen-vang-hat-sen-bui';
+UPDATE "products" SET "imageUrl" = '/images/products/tra-oolong-mang-cau.jpg' WHERE "slug" = 'tra-oolong-mang-cau-tuoi';
+UPDATE "products" SET "imageUrl" = '/images/products/matcha-da-xay.jpg' WHERE "slug" = 'matcha-da-xay-kem-whipping';
+UPDATE "products" SET "imageUrl" = '/images/products/ca-phe-cot-dua.jpg' WHERE "slug" = 'ca-phe-dua-tuyet-da-xay';

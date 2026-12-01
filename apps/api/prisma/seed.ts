@@ -123,7 +123,7 @@ async function main() {
       slug: 'bac-xiu-3-tang-dac-biet',
       description: 'Nhiều sữa ít cà phê, béo thơm ngọt dịu dễ uống.',
       basePrice: 35000,
-      imageUrl: 'https://images.unsplash.com/photo-1579992357154-faf4bde95b3d?w=600&auto=format&fit=crop&q=80',
+      imageUrl: '/images/products/bac-xiu.jpg',
       categorySlug: 'ca-phe-viet',
     },
     {
@@ -131,7 +131,7 @@ async function main() {
       slug: 'ca-phe-muoi-co-do',
       description: 'Lớp kem mặn béo nhẹ cân bằng vị đắng đậm đà của cà phê Robusta.',
       basePrice: 39000,
-      imageUrl: 'https://images.unsplash.com/photo-1534778101976-62847782c213?w=600&auto=format&fit=crop&q=80',
+      imageUrl: '/images/products/ca-phe-muoi.jpg',
       categorySlug: 'ca-phe-viet',
     },
     {
@@ -139,7 +139,7 @@ async function main() {
       slug: 'ca-phe-den-da-phin',
       description: 'Robusta nguyên chất rang đậm, giữ trọn hậu vị đắng thơm.',
       basePrice: 29000,
-      imageUrl: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=600&auto=format&fit=crop&q=80',
+      imageUrl: '/images/products/ca-phe-den-da.jpg',
       categorySlug: 'ca-phe-viet',
     },
 
@@ -148,7 +148,7 @@ async function main() {
       slug: 'americano-da-tuoi-mat',
       description: 'Double shots Espresso pha loãng với nước tinh khiết, hương thơm nhẹ nhàng.',
       basePrice: 38000,
-      imageUrl: 'https://images.unsplash.com/photo-1551030173-122aabc4489c?w=600&auto=format&fit=crop&q=80',
+      imageUrl: '/images/products/americano-da.jpg',
       categorySlug: 'ca-phe-may',
     },
     {
@@ -164,7 +164,7 @@ async function main() {
       slug: 'caramel-macchiato-ngot-ngao',
       description: 'Sữa tươi hương vani, cà phê Espresso và sốt caramel phủ bề mặt.',
       basePrice: 49000,
-      imageUrl: 'https://images.unsplash.com/photo-1485808191679-5f86510681a2?w=600&auto=format&fit=crop&q=80',
+      imageUrl: '/images/products/caramel-macchiato.jpg',
       categorySlug: 'ca-phe-may',
     },
 
@@ -173,7 +173,7 @@ async function main() {
       slug: 'tra-dao-cam-sa-tuoi',
       description: 'Trà đen thanh dịu kết hợp miếng đào giòn ngọt và hương sả cam.',
       basePrice: 42000,
-      imageUrl: 'https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=600&auto=format&fit=crop&q=80',
+      imageUrl: '/images/products/tra-dao-cam-sa.jpg',
       categorySlug: 'tra-trai-cay',
     },
     {
@@ -181,7 +181,7 @@ async function main() {
       slug: 'tra-sen-vang-hat-sen-bui',
       description: 'Trà Oolong kèm hạt sen bùi béo và củ năng giòn mát.',
       basePrice: 46000,
-      imageUrl: 'https://images.unsplash.com/photo-1576092768241-dec231879fc3?w=600&auto=format&fit=crop&q=80',
+      imageUrl: '/images/products/tra-sen-vang.jpg',
       categorySlug: 'tra-trai-cay',
     },
     {
@@ -189,7 +189,7 @@ async function main() {
       slug: 'tra-oolong-mang-cau-tuoi',
       description: 'Mãng cầu xiêm tươi chua ngọt hài hòa cùng vị trà Oolong thanh mát.',
       basePrice: 45000,
-      imageUrl: 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=600&auto=format&fit=crop&q=80',
+      imageUrl: '/images/products/tra-oolong-mang-cau.jpg',
       categorySlug: 'tra-trai-cay',
     },
 
@@ -198,7 +198,7 @@ async function main() {
       slug: 'matcha-da-xay-kem-whipping',
       description: 'Bột trà xanh Uji Nhật Bản xay cùng sữa tươi, đá tuyết và lớp kem whipping.',
       basePrice: 52000,
-      imageUrl: 'https://images.unsplash.com/photo-1536256263959-770b48d82b0a?w=600&auto=format&fit=crop&q=80',
+      imageUrl: '/images/products/matcha-da-xay.jpg',
       categorySlug: 'da-xay',
     },
     {
@@ -206,7 +206,7 @@ async function main() {
       slug: 'ca-phe-dua-tuyet-da-xay',
       description: 'Nước cốt dừa đá xay béo thơm kết hợp cà phê đen đậm vị.',
       basePrice: 49000,
-      imageUrl: 'https://images.unsplash.com/photo-1572490122747-3968b75cc699?w=600&auto=format&fit=crop&q=80',
+      imageUrl: '/images/products/ca-phe-cot-dua.jpg',
       categorySlug: 'da-xay',
     },
   ];
