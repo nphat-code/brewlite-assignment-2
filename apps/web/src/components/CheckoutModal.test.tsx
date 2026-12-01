@@ -301,7 +301,7 @@ describe('CheckoutModal', () => {
       />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Ví điện tử mô phỏng/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Ví điện tử \(MoMo \/ VNPay\)/i }));
     fireEvent.click(screen.getByRole('button', { name: /Xác nhận thanh toán/i }));
 
     await waitFor(() => {

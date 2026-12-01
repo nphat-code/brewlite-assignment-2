@@ -522,7 +522,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                         Chuyển khoản nhanh VietQR
                       </span>
                       <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#d4e9e2] text-[#006241]">
-                        PayOS
+                        Tức thì
                       </span>
                     </div>
                     <span className="block text-[11px] text-[#595959]">
@@ -552,16 +552,11 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     <Wallet className="w-4 h-4" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs sm:text-sm font-black text-[#1e3932]">
-                        Ví điện tử mô phỏng (MoMo / VNPay)
-                      </span>
-                      <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
-                        Demo
-                      </span>
-                    </div>
+                    <span className="block text-xs sm:text-sm font-black text-[#1e3932]">
+                      Ví điện tử (MoMo / VNPay)
+                    </span>
                     <span className="block text-[11px] text-[#595959]">
-                      Thanh toán tức thì qua POST /payments kèm Idempotency-Key
+                      Thanh toán nhanh qua ví điện tử • Xác nhận đơn ngay
                     </span>
                   </div>
                 </button>
@@ -587,16 +582,11 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     <CreditCard className="w-4 h-4" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs sm:text-sm font-black text-[#1e3932]">
-                        Thẻ ngân hàng nội địa / Quốc tế (Mô phỏng)
-                      </span>
-                      <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
-                        Demo
-                      </span>
-                    </div>
+                    <span className="block text-xs sm:text-sm font-black text-[#1e3932]">
+                      Thẻ ngân hàng nội địa / Quốc tế
+                    </span>
                     <span className="block text-[11px] text-[#595959]">
-                      Thanh toán thẻ mô phỏng tức thì • Tích điểm Loyalty ngay lập tức
+                      Thanh toán bằng thẻ ATM, Visa, Mastercard • Tích điểm ngay
                     </span>
                   </div>
                 </button>
