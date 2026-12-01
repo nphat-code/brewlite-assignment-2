@@ -517,14 +517,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     <QrCode className="w-4 h-4" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs sm:text-sm font-black text-[#1e3932]">
-                        Chuyển khoản nhanh VietQR
-                      </span>
-                      <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#d4e9e2] text-[#006241]">
-                        Tức thì
-                      </span>
-                    </div>
+                    <span className="block text-xs sm:text-sm font-black text-[#1e3932]">
+                      Chuyển khoản nhanh VietQR
+                    </span>
                     <span className="block text-[11px] text-[#595959]">
                       Quét mã QR bằng app Ngân hàng bất kỳ • Tự động xác nhận đơn
                     </span>
