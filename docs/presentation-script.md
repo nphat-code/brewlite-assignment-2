@@ -81,7 +81,33 @@ Mở Postman → collection **`BrewLite Assignment 2 API (Full 17 Endpoints)`**,
 
 ---
 
-## PHẦN 3: CHỐT CI/CD, TESTING & PRODUCTION (1 phút)
+## PHẦN 3: DEMO ĐỐI CHIẾU SEQUENCE DIAGRAM VỚI SOURCE CODE (2 phút)
+
+**Chuẩn bị trong IDE (chia đôi màn hình):**
+* **Bên trái:** Mở ảnh [`docs/diagrams/sequence/sequence-checkout.png`](diagrams/sequence/sequence-checkout.png)
+* **Bên phải:** Mở sẵn 4 tab code: `CartDrawer.tsx` / `page.tsx`, `orders.service.ts`, `payments.service.ts`, `CheckoutModal.tsx`
+
+Đi lần lượt **5 chặng cốt lõi** từ trên xuống dưới của sơ đồ và chỉ thẳng vào dòng code tương ứng:
+
+1. **Chặng 1 — Rẽ nhánh chưa đăng nhập JWT (Bước 1–10 trên sơ đồ):**
+   * *Chỉ vào khung `alt [Chưa có JWT]` trên sơ đồ* → mở `apps/web/src/app/page.tsx` (dòng `210–218` & `371`):
+   * *Lời nói:* *"Khi khách nhấn thanh toán từ `CartDrawer`, hàm `handleProceedCheckout()` kiểm tra `if (!displayUser || !accessToken)`. Nếu chưa có JWT, hệ thống mở `AuthModal` đăng nhập (`POST /auth/login`) và lưu token vào `useAuthStore` (`localStorage`), giữ nguyên toàn bộ giỏ hàng."*
+2. **Chặng 2 — Tạo đơn `PENDING` & Server-side Price Calculation (Bước 11–23):**
+   * *Chỉ vào mũi tên `POST /orders` + khung `opt [Có mã Voucher]`* → mở `apps/api/src/orders/orders.service.ts` (dòng `138–243`):
+   * *Lời nói:* *"`OrdersController` chặn bằng `@UseGuards(JwtAuthGuard)`. `OrdersService.createOrder()` truy vấn giá gốc + size + topping từ PostgreSQL, kiểm tra `stock < totalRequestedQty` (ném `409 Conflict` nếu thiếu), áp mã giảm giá qua `vouchersService.applyVoucherDiscount()`, tự tính `finalAmount` trên Server và tạo đơn `PENDING` (chưa trừ kho)."*
+3. **Chặng 3 — Sinh `Idempotency-Key` & Chống trừ tiền 2 lần (Bước 24–29):**
+   * *Chỉ vào bước sinh UUIDv4 + khung `alt [Khóa Idempotent đã tồn tại]`* → mở `apps/web/src/components/CheckoutModal.tsx` (dòng `74`) và `apps/api/src/payments/payments.service.ts` (dòng `144–147`, `78–111`):
+   * *Lời nói:* *"Client sinh `Idempotency-Key` bằng `generateIdempotencyKey()`. Ở Backend, `PaymentsService.processPayment()` tra `findExistingPaymentByKey()` trước khi xử lý; nếu trùng khóa thì gọi `buildReplayResult()` trả ngay kết quả đã lưu (`idempotentReplay: true`), không trừ tiền hay chạm kho lần 2."*
+4. **Chặng 4 — Thanh toán thất bại `PAYMENT_FAILED` (Bước 30–36):**
+   * *Chỉ vào khung `else [Khóa mới - Thanh toán thất bại]`* → mở `apps/api/src/payments/payments.service.ts` (dòng `167–176`, `241–270`) và `CheckoutModal.tsx` (dòng `226–232`):
+   * *Lời nói:* *"Khi giao dịch thất bại, `assertTransition()` chuyển đơn sang `PAYMENT_FAILED`, lưu bản ghi `Payment (FAILED)` gắn `idempotencyKey`, không trừ kho, và Frontend tuyệt đối không gọi `clearCart()` để khách thử lại ngay."*
+5. **Chặng 5 — Happy Path: `$transaction` + Optimistic Locking + `LoyaltyTransaction` (Bước 37–51):**
+   * *Chỉ vào khối `BEGIN $transaction` + `alt [Xung đột version]` + `COMMIT`* → mở `apps/api/src/payments/payments.service.ts` (dòng `178–232` & `275–310`):
+   * *Lời nói:* *"Toàn bộ bước trừ tồn kho, đổi trạng thái `PAID`, tạo `Payment` và cộng điểm thưởng đều bọc trong một `prisma.$transaction`. Lệnh `product.updateMany` có điều kiện `where: { id, version: product.version, stock: { gte: requiredQty } }` — nếu bị khách khác mua trước làm tăng `version` thì `lockUpdate.count === 0` → ném `409 Conflict` và rollback toàn bộ. Nếu thành công, hệ thống cộng `User.loyaltyPoints`, ghi sổ cái `tx.loyaltyTransaction.create(EARN)`, Frontend gọi `clearCart()` và mở `OrderConfirmationModal`."*
+
+---
+
+## PHẦN 4: CHỐT CI/CD, TESTING & PRODUCTION (1 phút)
 
 Mở Tab 3 (`https://github.com/nphat-code/brewlite-assignment-2`) lướt nhanh 3 điểm:
 1. **Cấu trúc Monorepo chuẩn Mục 9:** `apps/web`, `apps/api`, `tests/`, `docs/` (đủ SRS, Activity, 4 Sequence khớp code, Class 7 lớp, Deployment 3 ranh giới, 6 ADRs, Ma trận truy vết).
@@ -90,7 +116,7 @@ Mở Tab 3 (`https://github.com/nphat-code/brewlite-assignment-2`) lướt nhanh
 
 ---
 
-## PHẦN 4: 4 CÂU HỎI GIẢNG VIÊN HAY HỎI & CÁCH TRẢ LỜI NHANH
+## PHẦN 5: 4 CÂU HỎI GIẢNG VIÊN HAY HỎI & CÁCH TRẢ LỜI NHANH
 
 1. **Tại sao có cả `POST /payments` lẫn PayOS VietQR?**
    * *Trả lời:* `POST /payments` là cổng thanh toán mô phỏng đúng yêu cầu đề bài để chạy test tự động và demo không cần tiền thật; PayOS VietQR là phần mở rộng giúp tạo mã QR động và nhận Webhook thật trên Production. Cả hai dùng chung 1 lõi Transaction, Idempotency và Optimistic Lock.
