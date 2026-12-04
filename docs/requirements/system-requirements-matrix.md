@@ -22,7 +22,7 @@ Sơ đồ Use Case tổng quát thể hiện toàn bộ các chức năng của 
 flowchart LR
     Customer[Khách hàng]
     Member[Khách thành viên]
-    PaymentGW[Cổng thanh toán MoMo / VNPay]
+    PaymentGW[Cổng thanh toán PayOS VietQR / Mô phỏng]
     Barista[Nhân viên Barista]
     Admin[Quản trị viên]
 
@@ -72,8 +72,8 @@ flowchart LR
     Customer --- UC05
 
     Member --- UC06
-    Member --- UC08
     Member --- UC09
+    Member --- UC12
 
     UC03 -.->|include| UC03_1
     UC03_2 -.->|extend| UC03

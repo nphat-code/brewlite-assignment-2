@@ -1,7 +1,7 @@
 flowchart LR
     Customer[Khách hàng]
     Member[Khách thành viên]
-    PaymentGW[Cổng thanh toán MoMo / VNPay]
+    PaymentGW[Cổng thanh toán PayOS VietQR / Mô phỏng]
 
     Member -.->|Kế thừa| Customer
 
@@ -12,7 +12,7 @@ flowchart LR
         UC06_1([UC06.1: Áp dụng mã Voucher])
         
         UC07([UC07: Thanh toán trực tuyến])
-        UC07_1([UC07.1: Chọn phương thức Ví / Thẻ])
+        UC07_1([UC07.1: Chọn phương thức VietQR / Ví / Thẻ])
         UC07_2([UC07.2: Xử lý Idempotent & Trừ tiền])
         
         UC08([UC08: Tích lũy điểm thưởng])
@@ -23,7 +23,6 @@ flowchart LR
     Customer --- UC05
 
     Member --- UC06
-    Member --- UC08
     Member --- UC09
 
     UC06 -.->|include| UC05
