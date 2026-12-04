@@ -148,7 +148,7 @@ Hệ thống xác định 6 nhóm bên liên quan chủ chốt:
   \item \textbf{Quản lý cửa hàng (Store Manager / Admin):} Theo dõi doanh thu, cấu hình danh mục, sản phẩm, số lượng tồn kho và chương trình khuyến mãi.
   \item \textbf{Giảng viên hướng dẫn / Khách hàng nghiệm thu:} Đánh giá chất lượng kỹ thuật, quy trình công nghệ phần mềm và tính đúng đắn của giải pháp.
   \item \textbf{Sinh viên thực hiện / Phát triển phần mềm (Developer):} Khai thác yêu cầu, mô hình hóa UML, thiết kế kiến trúc, hiện thực Sprint 1--2, xây dựng kiểm thử 3 tầng và vận hành CI/CD.
-  \item \textbf{Cổng thanh toán điện tử (Payment Gateway):} Dịch vụ xử lý giao dịch thanh toán trực tuyến không tiền mặt (Ví MoMo, VNPay, Thẻ ngân hàng, Ví BrewLite).
+  \item \textbf{Cổng thanh toán điện tử (Payment Gateway):} Dịch vụ xử lý giao dịch thanh toán trực tuyến không tiền mặt (PayOS VietQR, Ví điện tử mô phỏng, Thẻ ngân hàng mô phỏng).
 \end{enumerate}
 
 \subsubsection{Phạm vi hệ thống (In-scope và Out-of-scope)}
@@ -242,7 +242,7 @@ Hệ thống gồm 2 Actor chính tác động trực tiếp: \textbf{Khách hà
 2. Giao diện gửi request \texttt{POST /orders} kèm token JWT, danh sách món và mã Voucher (nếu có). \newline
 3. Backend xác thực JWT, truy vấn giá gốc từ CSDL để tính lại tổng tiền (Server-side Calculation) và kiểm tra tồn kho khả dụng. \newline
 4. Tạo bản ghi đơn hàng với trạng thái \texttt{PENDING} và sinh mã nhận nước \texttt{\#xxxxxx}. \newline
-5. Khách hàng chọn phương thức thanh toán (Ví MoMo, VNPay, Thẻ ngân hàng, Ví BrewLite) trên \texttt{CheckoutModal}. \newline
+5. Khách hàng chọn phương thức thanh toán (PayOS VietQR, Ví điện tử mô phỏng, Thẻ ngân hàng mô phỏng) trên \texttt{CheckoutModal}. \newline
 6. Giao diện sinh mã \texttt{Idempotency-Key} (UUIDv4) và gọi \texttt{POST /payments}. \newline
 7. Backend mở \texttt{prisma.\$transaction}: kiểm tra Idempotency, trừ tồn kho bằng Optimistic Locking (\texttt{version}), ghi nhận bản ghi \texttt{Payment}, cập nhật đơn sang \texttt{PAID} và cộng điểm \texttt{loyaltyPoints}. \newline
 8. Giao diện xóa giỏ hàng và hiển thị \texttt{OrderConfirmationModal} xác nhận hoàn tất. \\
