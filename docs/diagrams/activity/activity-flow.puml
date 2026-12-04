@@ -11,7 +11,7 @@ skinparam SwimlaneTitleFontStyle bold
 |Khách hàng\n(Customer / Member)|
 |Giao diện Web\n(Next.js Client)|
 |Backend API & CSDL\n(NestJS & PostgreSQL)|
-|Cổng thanh toán\n(Payment Gateway Mock)|
+|Cổng thanh toán\n(PayOS VietQR / Mô phỏng)|
 |Quầy pha chế\n(Nhân viên Barista)|
 
 |Khách hàng\n(Customer / Member)|
@@ -25,75 +25,74 @@ start
 :Chọn món & Tùy biến\n(Size S/M/L, Topping, Ghi chú);
 
 |Giao diện Web\n(Next.js Client)|
-:Mở Modal tùy biến & tính giá tạm tính realtime;
+:Mở Modal tùy biến &\ntính giá tạm tính realtime;
 
 |Khách hàng\n(Customer / Member)|
-:Nhấn "Thêm vào giỏ hàng";
+:Nhấn "Thêm vào giỏ hàng"\n(tùy chọn áp mã Voucher);
 
 |Giao diện Web\n(Next.js Client)|
-:Cập nhật Zustand Store & đồng bộ LocalStorage;
+:Cập nhật Zustand Store &\nđồng bộ LocalStorage;
 
 |Khách hàng\n(Customer / Member)|
 :Nhấn "Tiến hành đặt hàng" từ giỏ;
 
 |Giao diện Web\n(Next.js Client)|
 if () then ([Chưa đăng nhập])
-    :Hiển thị Modal Đăng nhập / Đăng ký;
+    :Hiển thị Modal\nĐăng nhập / Đăng ký;
     |Khách hàng\n(Customer / Member)|
-    :Nhập tài khoản & bấm Đăng nhập;
+    :Nhập tài khoản &\nbấm Đăng nhập;
     |Backend API & CSDL\n(NestJS & PostgreSQL)|
-    :Xác thực mật khẩu Bcrypt\n& Ký cấp accessToken JWT;
+    :Xác thực mật khẩu Bcrypt &\nKý cấp accessToken JWT;
     |Giao diện Web\n(Next.js Client)|
-    :Lưu accessToken JWT vào LocalStorage\n& giữ nguyên giỏ hàng;
+    :Lưu accessToken JWT &\ngiữ nguyên giỏ hàng;
 else ([Đã có JWT hợp lệ])
     |Giao diện Web\n(Next.js Client)|
 endif
 
 |Giao diện Web\n(Next.js Client)|
-:Gửi POST /orders\n(Items, Size, Topping; Header: Bearer JWT);
+:Mở CheckoutModal hiển thị\ntổng tiền & phương thức thanh toán;
+
+|Khách hàng\n(Customer / Member)|
+:Nhập thông tin & chọn:\nPayOS VietQR / Ví / Thẻ;
+:Nhấn "Xác nhận thanh toán";
+
+|Giao diện Web\n(Next.js Client)|
+:Gửi POST /orders\n(Items, Size, Topping, Voucher;\nHeader: Bearer JWT);
 
 |Backend API & CSDL\n(NestJS & PostgreSQL)|
 if () then ([JWT không hợp lệ / Hết hạn])
     :Trả lỗi 401 Unauthorized;
     |Giao diện Web\n(Next.js Client)|
-    :Hiển thị Modal yêu cầu đăng nhập lại;
+    :Hiển thị Modal yêu cầu\nđăng nhập lại;
     stop
 else ([JWT hợp lệ])
     |Backend API & CSDL\n(NestJS & PostgreSQL)|
 endif
 
-|Backend API & CSDL\n(NestJS & PostgreSQL)|
-:Truy vấn CSDL & Tự động\ntính lại tổng tiền trên Server;
+:Truy vấn CSDL, áp Voucher &\nTính lại finalAmount trên Server;
 
-if () then ([Hết hàng / Xung đột version])
-    :Rollback Transaction\n& Trả lỗi 409 Conflict;
+if () then ([Hết hàng / Không đủ kho])
+    :Từ chối tạo đơn &\nTrả lỗi 409 Conflict;
     |Giao diện Web\n(Next.js Client)|
-    :Hiển thị: "Món đã hết hàng"\n& Giữ nguyên giỏ hàng;
+    :Hiển thị "Món đã hết hàng"\n& Giữ nguyên giỏ hàng;
     |Khách hàng\n(Customer / Member)|
-    :Đổi món khác hoặc chỉnh lại số lượng;
+    :Đổi món khác hoặc\nchỉnh lại số lượng;
     stop
 else ([Đủ hàng & Hợp lệ])
     |Backend API & CSDL\n(NestJS & PostgreSQL)|
-    :Tạo bản ghi Order: PENDING\ngắn với userId của Member;
+    :Tạo Order: PENDING gắn userId\n(chưa trừ tồn kho);
 endif
 
 |Giao diện Web\n(Next.js Client)|
-:Hiển thị Form Checkout, tổng tiền\n& các cổng thanh toán Ví/Thẻ;
-
-|Khách hàng\n(Customer / Member)|
-:Chọn phương thức: Ví MoMo / VNPay / Thẻ;
-:Nhấn "Xác nhận thanh toán";
-
-|Giao diện Web\n(Next.js Client)|
-:Sinh UUID Idempotency-Key\n& Gửi POST /payments;
+:Sinh UUID Idempotency-Key &\nGửi POST /payments (hoặc /payos);
 
 |Backend API & CSDL\n(NestJS & PostgreSQL)|
 if () then ([Khóa Idempotent đã tồn tại])
-    :Trả về ngay kết quả\ngiao dịch đã lưu trước đó;
+    :Trả về ngay kết quả giao dịch\nđã lưu (idempotentReplay: true);
 else ([Khóa Idempotent mới])
-    :Chuyển tiếp yêu cầu trừ tiền\nsang Payment Gateway;
-    |Cổng thanh toán\n(Payment Gateway Mock)|
-    :Tiếp nhận & Xử lý trừ tiền giả lập;
+    :Gửi yêu cầu xử lý giao dịch\nsang Cổng thanh toán;
+    |Cổng thanh toán\n(PayOS VietQR / Mô phỏng)|
+    :Tiếp nhận & Xử lý giao dịch\n(PayOS VietQR hoặc Ví/Thẻ);
     if () then ([Thanh toán thất bại / Hủy])
         :Phản hồi FAILED;
         |Backend API & CSDL\n(NestJS & PostgreSQL)|
@@ -101,42 +100,49 @@ else ([Khóa Idempotent mới])
         |Giao diện Web\n(Next.js Client)|
         :Hiển thị cảnh báo lỗi thanh toán\n& Giữ nguyên giỏ hàng;
         |Khách hàng\n(Customer / Member)|
-        :Chọn thử lại hoặc đổi phương thức khác;
+        :Chọn thử lại hoặc\nđổi phương thức khác;
         stop
     else ([Thanh toán thành công])
-        |Cổng thanh toán\n(Payment Gateway Mock)|
-        :Phản hồi SUCCESS kèm transactionId;
+        |Cổng thanh toán\n(PayOS VietQR / Mô phỏng)|
+        :Phản hồi SUCCESS / Webhook\nkèm transactionId;
+    endif
+
+    |Backend API & CSDL\n(NestJS & PostgreSQL)|
+    if () then ([Xung đột version / Hết kho])
+        :Rollback prisma.$transaction\n& Trả lỗi 409 Conflict;
+        |Giao diện Web\n(Next.js Client)|
+        :Thông báo xung đột tồn kho\n& Giữ nguyên giỏ hàng;
+        stop
+    else ([Trừ kho thành công (version + 1)])
         |Backend API & CSDL\n(NestJS & PostgreSQL)|
-        :Database Transaction:\nChuyển Order sang PAID & Trừ tồn kho;
+        :prisma.$transaction:\nTrừ kho (Optimistic Lock) -> Order: PAID\n-> Lưu Payment -> Cộng điểm floor(finalAmount/10000)\n& Ghi sổ cái LoyaltyTransaction;
     endif
 endif
 
 |Backend API & CSDL\n(NestJS & PostgreSQL)|
 fork
-    :Tự động tích lũy điểm thưởng:\ntotal / 10000;
     |Giao diện Web\n(Next.js Client)|
-    :Nhận 200 OK & Dọn sạch giỏ hàng\n(Lưu đơn vào Lịch sử đơn hàng);
+    :Nhận 200 OK & Dọn sạch giỏ hàng\n(Lưu đơn vào Lịch sử đơn);
     |Khách hàng\n(Customer / Member)|
-    :Màn hình xác nhận đơn thành công\n& Chờ thông báo tại chỗ;
+    :Xem OrderConfirmationModal\n(mã #xxxxxx & điểm thưởng);
 fork again
     |Quầy pha chế\n(Nhân viên Barista)|
-    :Màn hình quầy nhận thông báo đơn mới;
-    :Bấm nhận đơn: Trạng thái sang PREPARING;
-    :Pha chế đồ uống theo đúng Size, Topping & Ghi chú;
-    :Pha chế xong: Trạng thái sang READY\n& Kích hoạt thông báo / gọi mã đơn;
+    :Tiếp nhận đơn PAID &\ncập nhật PREPARING;
+    :Pha chế đúng Size,\nTopping & Ghi chú;
+    :Pha xong: Cập nhật READY\n& Gọi mã đơn tại quầy;
 end fork
 
 |Giao diện Web\n(Next.js Client)|
-:Nhận tín hiệu WebSocket:\nHiển thị thông báo món đã sẵn sàng;
+:Đồng bộ trạng thái READY\nqua REST API (GET /orders/me);
 
 |Khách hàng\n(Customer / Member)|
-:Di chuyển đến quầy & Đối chiếu mã đơn;
+:Di chuyển đến quầy &\nĐối chiếu mã đơn #xxxxxx;
 
 |Quầy pha chế\n(Nhân viên Barista)|
-:Trao đồ uống cho khách & Bấm hoàn tất;
+:Trao đồ uống cho khách &\nBấm hoàn tất;
 
 |Backend API & CSDL\n(NestJS & PostgreSQL)|
-:Cập nhật trạng thái Order: COMPLETED;
+:Cập nhật trạng thái\nOrder: COMPLETED;
 
 |Khách hàng\n(Customer / Member)|
 :Nhận đồ uống & Thưởng thức;

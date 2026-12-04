@@ -17,7 +17,7 @@ Sơ đồ Hoạt động (Activity Diagram) thể hiện toàn bộ vòng đời
    - **Khách hàng (Customer / Member):** Hành vi tương tác của người dùng cuối.
    - **Giao diện Web (Next.js Client):** Render giao diện, điều phối Client State (Zustand) và bắt lỗi.
    - **Backend API & CSDL (NestJS & PostgreSQL):** Xác thực JWT, thẩm định giá, quản lý Transaction và Khóa lạc quan (Optimistic Locking).
-   - **Cổng thanh toán (Payment Gateway Mock):** Giả lập xác thực giao dịch, trừ tiền thẻ/ví điện tử.
+   - **Cổng thanh toán (PayOS VietQR / Mô phỏng):** Xử lý giao dịch thanh toán VietQR thật qua PayOS và Ví / Thẻ mô phỏng.
    - **Quầy pha chế (Nhân viên Barista):** Màn hình tiếp nhận đơn hàng, đổi trạng thái đơn và trao đồ uống.
 2. **Nút quyết định (Decision Diamonds):**
    - Hình thoi rỗng hoàn toàn theo chuẩn UML 2.0 (`if () then (...)`).
@@ -42,32 +42,30 @@ Theo yêu cầu bắt buộc của Task 2.1 trong đề bài, sơ đồ mô hìn
 * **Cơ chế xử lý:**
   1. Giao diện kiểm tra token JWT trong `localStorage`.
   2. Nhánh `[Chưa đăng nhập]`: Hệ thống **không xóa giỏ hàng**, bật Modal Đăng nhập / Đăng ký (`UC05`).
-  3. Sau khi nhập thông tin và nhận JWT hợp lệ, Client tự động tiếp tục luồng gửi đơn `POST /orders`.
-  4. Nhánh `[Đã có JWT hợp lệ]`: Chuyển tiếp thẳng đến bước gửi đơn.
+  3. Sau khi nhập thông tin và nhận JWT hợp lệ, Client giữ nguyên giỏ hàng và mở `CheckoutModal` để khách chọn phương thức thanh toán trước khi gửi `POST /orders`.
+  4. Nhánh `[Đã có JWT hợp lệ]`: Mở thẳng `CheckoutModal`.
 
 ### 3.2. Trường hợp 2: Hết hàng / Tranh chấp tồn kho đồng thời (Concurrency / Out of Stock)
-* **Vị trí kiểm tra:** Node quyết định trên làn **Backend API & CSDL (NestJS & PostgreSQL)** trong Prisma Transaction.
-* **Cơ chế xử lý:**
-  1. Áp dụng Khóa lạc quan (**Optimistic Locking**) dựa trên trường `version` trong bảng `Product`.
-  2. Nhánh `[Hết hàng / Xung đột version]`: Transaction bị Rollback, Backend trả về HTTP `409 Conflict`. Giao diện Client nhận diện lỗi và hiển thị thông báo món vừa hết hàng, **giữ nguyên vẹn giỏ hàng** để khách đổi món.
-  3. Nhánh `[Đủ hàng & Hợp lệ]`: Cập nhật tồn kho (`version = version + 1`), ghi bản ghi `Order` với trạng thái `PENDING_PAYMENT` và chuyển sang giao diện thanh toán.
+* **Vị trí kiểm tra:** Hai lớp kiểm soát trên làn **Backend API & CSDL (NestJS & PostgreSQL)**:
+  1. Tại `POST /orders`: Kiểm tra tồn kho (`stock < quantity`). Nếu không đủ, từ chối tạo đơn và trả `409 Conflict`; nếu đủ, tạo đơn `PENDING` (chưa trừ tồn kho).
+  2. Tại `POST /payments` (trong `prisma.$transaction`): Áp dụng Khóa lạc quan (**Optimistic Locking**) `WHERE id = :id AND version = :version AND stock >= :qty`. Nếu có tranh chấp đồng thời làm `version` thay đổi (`count === 0`), Transaction bị Rollback toàn bộ và trả `409 Conflict`, giữ nguyên giỏ hàng để khách đổi món.
 
 ### 3.3. Trường hợp 3: Thanh toán thất bại (Payment Failed Flow)
-* **Vị trí kiểm tra:** Node quyết định trên làn **Cổng thanh toán (Payment Gateway Mock)**.
+* **Vị trí kiểm tra:** Node quyết định trên làn **Cổng thanh toán (PayOS VietQR / Mô phỏng)**.
 * **Cơ chế xử lý:**
-  1. Khi người dùng nhập sai OTP, tài khoản không đủ số dư hoặc bấm hủy giao dịch.
-  2. Nhánh `[Thanh toán thất bại / Hủy]`: Cổng thanh toán phản hồi `FAILED`. Backend cập nhật đơn sang `PAYMENT_FAILED` (không trừ hàng). Client hiển thị thông báo lỗi, **giữ nguyên giỏ hàng** và cung cấp nút *"Thử lại"* để khách đổi phương thức thanh toán.
-  3. Nhánh `[Thanh toán thành công]`: Backend cập nhật trạng thái đơn sang `PAID`, ghi nhận điểm thưởng thành viên và kích hoạt luồng xử lý song song.
+  1. Khi giao dịch bị hủy, giả lập lỗi, hoặc thanh toán không thành công.
+  2. Nhánh `[Thanh toán thất bại / Hủy]`: Cổng thanh toán phản hồi `FAILED`. Backend cập nhật đơn sang `PAYMENT_FAILED` (không trừ tồn kho). Client hiển thị thông báo lỗi, **giữ nguyên giỏ hàng** và cung cấp nút *"Thử thanh toán lại"*.
+  3. Nhánh `[Thanh toán thành công]`: Backend mở `prisma.$transaction` duy nhất để trừ tồn kho (Optimistic Lock `version + 1`), chuyển đơn sang `PAID`, lưu `Payment`, cộng điểm thưởng `Math.floor(finalAmount / 10000)` vào `User.loyaltyPoints` và ghi sổ cái `LoyaltyTransaction`, sau đó kích hoạt luồng xử lý song song.
 
 ---
 
 ## 4. CƠ CHẾ XỬ LÝ SONG SONG (FORK / JOIN) & CỖ MÁY TRẠNG THÁI
 
-Sau khi đơn hàng đạt trạng thái `PAID`, sơ đồ kích hoạt thanh phân nhánh song song **Fork** chia thành 2 luồng độc lập:
-* **Luồng Dữ liệu & Khách hàng:** Backend tự động tích lũy điểm thưởng thành viên (`total / 10000`), Giao diện Web dọn sạch giỏ hàng và lưu lịch sử đơn. Khách hàng nhận màn hình xác nhận đơn thành công và theo dõi trạng thái tại chỗ.
-* **Luồng Quầy Barista:** Màn hình KDS của Barista tức thì nhận thông báo đơn mới. Barista bấm nhận đơn (`PREPARING`), tiến hành pha chế đúng Size/Topping, khi xong bấm chuyển sang `READY` và kích hoạt thông báo / gọi mã đơn tại quầy.
+Sau khi đơn hàng đạt trạng thái `PAID` (và đã cộng điểm thưởng thành công trong cùng Transaction), sơ đồ kích hoạt thanh phân nhánh song song **Fork** chia thành 2 luồng độc lập:
+* **Luồng Khách hàng & Giao diện Web:** Giao diện Web nhận `200 OK`, dọn sạch giỏ hàng và mở `OrderConfirmationModal` hiển thị mã nhận nước `#xxxxxx` cùng điểm thưởng vừa nhận; khách theo dõi trạng thái đơn trong Lịch sử đơn hàng.
+* **Luồng Quầy Barista:** Barista tiếp nhận đơn đã thanh toán (`PAID`), cập nhật sang `PREPARING` qua `PATCH /orders/:id/status`, pha chế đúng Size/Topping/Ghi chú, khi xong chuyển sang `READY` và gọi mã đơn tại quầy.
 
-Tại thanh kết hợp **Join**, hai luồng đồng bộ gặp nhau: Giao diện Web nhận tín hiệu WebSocket hiển thị thông báo món đã sẵn sàng, Khách hàng di chuyển đến quầy đối chiếu mã đơn, Barista trao đồ uống và xác nhận hoàn tất $\rightarrow$ Đơn hàng chuyển sang trạng thái kết thúc `COMPLETED`.
+Tại thanh kết hợp **Join**, hai luồng đồng bộ gặp nhau: Giao diện Web đồng bộ trạng thái `READY` qua REST API (`GET /orders/me`), Khách hàng di chuyển đến quầy đối chiếu mã đơn `#xxxxxx`, Barista trao đồ uống và xác nhận hoàn tất $\rightarrow$ Đơn hàng chuyển sang trạng thái kết thúc `COMPLETED`.
 
 ---
 
