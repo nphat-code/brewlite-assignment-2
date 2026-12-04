@@ -47,32 +47,33 @@ sequenceDiagram
         alt Khóa Idempotent đã tồn tại (Duplicate request)
             API-->>UI: 200 OK (idempotentReplay = true, trả kết quả đã lưu)
             UI-->>Customer: Hiển thị kết quả giao dịch đã xử lý
-        else Khóa mới - Thanh toán thất bại (PAYMENT_FAILED)
+        else Khóa Idempotent mới
             API->>+Payment: Yêu cầu thanh toán (orderId, finalAmount, method)
-            Payment-->>-API: FAILED (PAYMENT_DECLINED / simulateFailure)
-            API->>API: assertTransition(PENDING -> PAYMENT_FAILED)
-            API->>+DB: $transaction: UPDATE orders (PAYMENT_FAILED) & INSERT payments (FAILED)
-            DB-->>-API: Transaction committed (không trừ kho)
-            API-->>UI: 201/200 { success: false, status: PAYMENT_FAILED }
-            UI-->>Customer: Cảnh báo lỗi thanh toán & Giữ nguyên giỏ hàng để thử lại
-        else Khóa mới - Thanh toán thành công (Happy path)
-            API->>+Payment: Yêu cầu thanh toán (Mock / PayOS VietQR Webhook & Sync)
-            Payment-->>-API: SUCCESS (transactionId)
-            API->>+DB: BEGIN $transaction: assertTransition(PENDING -> PAID)
-            API->>DB: Optimistic Lock: UPDATE products SET stock = stock - qty, version = version + 1 WHERE id = ? AND version = ? AND stock >= qty
-            alt Xung đột version hoặc hết hàng đồng thời (count === 0)
-                API->>DB: ROLLBACK Transaction
-                DB-->>API: Transaction aborted
-                API-->>UI: 409 Conflict (Xung đột tồn kho đồng thời)
-                UI-->>Customer: Cảnh báo xung đột tồn kho & Giữ nguyên giỏ hàng
-            else Trừ kho thành công
-                API->>DB: UPDATE orders (PAID), INSERT payments (PAID)
-                API->>DB: UPDATE users (loyaltyPoints + earned) & INSERT loyalty_transactions (EARN)
-                API->>DB: COMMIT Transaction
-                DB-->>-API: Transaction hoàn tất
-                API-->>-UI: 200 OK { success: true, order, payment, loyaltyPointsEarned }
-                UI->>UI: Xóa sạch giỏ hàng (useCartStore.clearCart)
-                UI-->>-Customer: OrderConfirmationModal: Mã lấy nước (orderNumber), Điểm thưởng, Hẹn 5-7 phút
+            alt Thanh toán thất bại (PAYMENT_FAILED)
+                Payment-->>API: FAILED (PAYMENT_DECLINED / simulateFailure)
+                API->>API: assertTransition(PENDING -> PAYMENT_FAILED)
+                API->>+DB: $transaction: UPDATE orders (PAYMENT_FAILED) & INSERT payments (FAILED)
+                DB-->>-API: Transaction committed (không trừ kho)
+                API-->>UI: 200 OK { success: false, status: PAYMENT_FAILED }
+                UI-->>Customer: Cảnh báo lỗi thanh toán & Giữ nguyên giỏ hàng để thử lại
+            else Thanh toán thành công (Happy path)
+                Payment-->>-API: SUCCESS (transactionId / PayOS Webhook & Sync)
+                API->>+DB: BEGIN $transaction: assertTransition(PENDING -> PAID)
+                API->>DB: Optimistic Lock: UPDATE products SET stock = stock - qty, version = version + 1 WHERE id = ? AND version = ? AND stock >= qty
+                alt Xung đột version hoặc hết hàng đồng thời (count === 0)
+                    API->>DB: ROLLBACK Transaction
+                    DB-->>API: Transaction aborted
+                    API-->>UI: 409 Conflict (Xung đột tồn kho đồng thời)
+                    UI-->>Customer: Cảnh báo xung đột tồn kho & Giữ nguyên giỏ hàng
+                else Trừ kho thành công
+                    API->>DB: UPDATE orders (PAID), INSERT payments (PAID)
+                    API->>DB: UPDATE users (loyaltyPoints + earned) & INSERT loyalty_transactions (EARN)
+                    API->>DB: COMMIT Transaction
+                    DB-->>-API: Transaction hoàn tất
+                    API-->>-UI: 200 OK { success: true, order, payment, loyaltyPointsEarned }
+                    UI->>UI: Xóa sạch giỏ hàng (useCartStore.clearCart)
+                    UI-->>-Customer: OrderConfirmationModal: Mã lấy nước (orderNumber), Điểm thưởng, Hẹn 5-7 phút
+                end
             end
         end
     end
