@@ -222,6 +222,13 @@ Hệ thống gồm 2 Actor chính tác động trực tiếp: \textbf{Khách hà
 
 \newpage
 \subsection{Đặc tả Use Case trọng tâm: Đặt hàng và Thanh toán (Task 1.3)}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth,height=0.52\textheight,keepaspectratio]{figures/use-case-checkout.png}
+  \caption{Sơ đồ Use Case trọng tâm: Đặt hàng và Thanh toán không dùng tiền mặt}
+  \label{fig:use-case-checkout}
+\end{figure}
+
 \begin{table}[h!]
 \centering
 \small
@@ -231,7 +238,7 @@ Hệ thống gồm 2 Actor chính tác động trực tiếp: \textbf{Khách hà
 \hline
 \textbf{Tên Use Case} & Đặt hàng và Thanh toán không dùng tiền mặt (UC-Checkout) \\
 \hline
-\textbf{Actor chính} & Khách hàng (Customer / Member), Cổng thanh toán (Payment Gateway Mock) \\
+\textbf{Actor chính} & Khách hàng (Customer / Member), Cổng thanh toán (PayOS VietQR / Mô phỏng) \\
 \hline
 \textbf{Mô tả tóm tắt} & Khách hàng gửi đơn hàng từ giỏ, hệ thống kiểm tra tồn kho, khóa lạc quan, tạo giao dịch thanh toán trực tuyến và cập nhật trạng thái đơn hàng. \\
 \hline
